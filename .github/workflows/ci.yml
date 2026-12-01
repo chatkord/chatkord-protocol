@@ -61,4 +61,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+      # The dependencies' build and the registry, the workspace's own crates pruned, keyed on the locks and toolchain; a
+      # pull request's cache is its own, read by its later pushes alone.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: mise run gate
