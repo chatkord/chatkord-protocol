@@ -83,6 +83,9 @@ pub const MAX_ROLES: u32 = 250;
 /// 800-63B-4 section 3.1.1.2: 15 for a single-factor password).
 pub const MIN_CHOSEN_CHARS: usize = 15;
 
+/// The most bytes a password may have, chosen or presented: one longer is refused whole, never cut, by both ends.
+pub const MAX_PASSWORD_BYTES: usize = 1024;
+
 /// The common passwords of at least [`MIN_CHOSEN_CHARS`] characters, NFC-normalised and lowercased, one a line in
 /// byte order: two of SecLists' lists (MIT, `proto/data/LICENSE-SecLists.txt`), made by `scripts/deps/passwords.py`.
 const COMMON: &str = include_str!("../data/common-passwords.txt");

@@ -36,7 +36,7 @@ message Register {
   string identity = 1;
   // The name others see; absent, they see `identity` as typed.
   optional string display_name = 2;
-  // At least 15 characters once Unicode-normalised (NFC), at most 1024 bytes.
+  // At least 15 characters once Unicode-normalised (NFC), at most `rules::MAX_PASSWORD_BYTES` bytes.
   string password = 3 [(secret) = true];
   // The code `InviteCreated` gave; one not shaped as a code is a wrong invite.
   string invite_code = 4 [(secret) = true];
@@ -44,7 +44,8 @@ message Register {
 
 // A sign-in's proof by password.
 message PasswordCredential {
-  // At most 1024 bytes, compared once Unicode-normalised (NFC); a longer one is `UNAUTHENTICATED`.
+  // At most `rules::MAX_PASSWORD_BYTES` bytes, compared once Unicode-normalised (NFC); a longer one is
+  // `UNAUTHENTICATED`.
   string password = 1 [(secret) = true];
 }
 
@@ -96,8 +97,8 @@ message SignOut {
 message ChangePassword {
   option (sent_by) = CLIENT;
   option (reply) = "Ok";
-  // The new password: at least 15 characters once Unicode-normalised (NFC), at most 1024 bytes, and not the current
-  // one.
+  // The new password: at least 15 characters once Unicode-normalised (NFC), at most `rules::MAX_PASSWORD_BYTES`
+  // bytes, and not the current one.
   string password = 1 [(secret) = true];
   // The account's current password: verified against the stored hash, then dropped.
   string current = 2 [(secret) = true];
