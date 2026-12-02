@@ -3,7 +3,8 @@
 
 use super::emoji::unicode_emoji;
 use super::link::LinkTarget;
-use crate::chatkord_v1::{ReactionKey, Span, reaction_key, span};
+use super::{TextRefused, lines_shape};
+use crate::chatkord_v1::{FileAlt, ReactionKey, SentFile, Span, reaction_key, span};
 use crate::files::FileId;
 use std::time::Duration;
 
@@ -13,6 +14,9 @@ pub const MAX_SPANS: usize = 200;
 /// The most files one message carries.
 pub const MAX_FILES: usize = 10;
 
+/// The most Unicode scalar values a file's alt text holds; a longer one is refused, never cut.
+pub const MAX_ALT_CHARS: usize = 1024;
+
 /// The most distinct emoji one message is reacted with, as Discord allows.
 pub const MAX_REACTIONS: usize = 20;
 
@@ -21,6 +25,9 @@ pub const MAX_PINS: usize = 250;
 
 /// The pinned messages one page of `ListPins` holds.
 pub const PINS_PAGE: usize = 50;
+
+/// The people one page of `ListReactors` holds.
+pub const REACTORS_PAGE: usize = 100;
 
 /// How often a client tells `Typing` while a draft changes, and a server tells one timeline's `TypingNow`, at most.
 pub const TYPING_EVERY: Duration = Duration::from_secs(3);
@@ -197,35 +204,122 @@ pub fn spans_shape(body: &str, spans: &[Span]) -> Result<Spans, SpanError> {
     Ok(shaped)
 }
 
-/// Why a send's files were refused.
+/// A file's alt text, trimmed: not empty, at most [`MAX_ALT_CHARS`] scalar values, new lines kept, no other control or
+/// direction character. Made only by [`AltText::parse`].
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct AltText(String);
+
+impl AltText {
+    /// The alt text `text` holds, trimmed, or why it is refused.
+    pub fn parse(text: &str) -> Result<AltText, TextRefused> {
+        lines_shape(text, MAX_ALT_CHARS).map(|text| AltText(text.to_string()))
+    }
+
+    /// The text.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for AltText {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// How a reader is first shown a file.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Cover {
+    /// As it is.
+    #[default]
+    Plain,
+    /// Covered until the reader opens it.
+    Spoiler,
+}
+
+impl Cover {
+    /// The cover the wire's `spoiler` names.
+    pub const fn of_wire(spoiler: bool) -> Cover {
+        if spoiler { Cover::Spoiler } else { Cover::Plain }
+    }
+
+    /// The wire's `spoiler`.
+    pub const fn spoiler(self) -> bool {
+        matches!(self, Cover::Spoiler)
+    }
+}
+
+/// One file of a send, proved in shape by [`files_shape`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Sent {
+    /// The uploaded file.
+    pub file: FileId,
+    /// Its alt text; none for none.
+    pub alt: Option<AltText>,
+    /// How a reader is first shown it.
+    pub cover: Cover,
+}
+
+/// One file's alt text after an edit, proved in shape by [`alts_shape`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Alt {
+    /// A file of the message.
+    pub file: FileId,
+    /// Its alt text; none for none.
+    pub alt: Option<AltText>,
+}
+
+/// Why a send's or an edit's files were refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FilesError {
-    /// A length that is not whole ids of [`FileId::LEN`] bytes.
+    /// An id that is not [`FileId::LEN`] bytes, or an edit's that is not 32 lower-case hex digits.
     Length,
     /// More than [`MAX_FILES`].
     TooMany,
     /// One id twice.
     Repeated,
+    /// An alt text that is present and refused: an empty one is never taken for none.
+    Alt(TextRefused),
 }
 
-/// The file ids `SendMessage.files` holds, back to back, in order: whole ids, at most [`MAX_FILES`], each once.
-pub fn files_shape(bytes: &[u8]) -> Result<Vec<FileId>, FilesError> {
-    let (ids, rest) = bytes.as_chunks::<{ FileId::LEN }>();
-    if !rest.is_empty() {
-        return Err(FilesError::Length);
-    }
-    if ids.len() > MAX_FILES {
+fn alt_shape(alt: Option<&str>) -> Result<Option<AltText>, FilesError> {
+    alt.map(|text| AltText::parse(text).map_err(FilesError::Alt)).transpose()
+}
+
+/// The files `SendMessage.files` holds, in order: each an id of [`FileId::LEN`] bytes, at most [`MAX_FILES`], each
+/// once, its alt text, when present, an [`AltText`].
+pub fn files_shape(files: &[SentFile]) -> Result<Vec<Sent>, FilesError> {
+    if files.len() > MAX_FILES {
         return Err(FilesError::TooMany);
     }
-    let mut files: Vec<FileId> = Vec::with_capacity(ids.len());
-    for id in ids {
-        let id = FileId::from_bytes(*id);
-        if files.contains(&id) {
+    let mut sent: Vec<Sent> = Vec::with_capacity(files.len());
+    for wire in files {
+        let id = <[u8; FileId::LEN]>::try_from(wire.file.as_slice()).map_err(|_| FilesError::Length)?;
+        let file = FileId::from_bytes(id);
+        if sent.iter().any(|sent| sent.file == file) {
             return Err(FilesError::Repeated);
         }
-        files.push(id);
+        sent.push(Sent { file, alt: alt_shape(wire.alt.as_deref())?, cover: Cover::of_wire(wire.spoiler) });
     }
-    Ok(files)
+    Ok(sent)
+}
+
+/// The alt texts `EditMessage.alts` holds, in order: each file an id as `Attachment.file_id` writes it, at most
+/// [`MAX_FILES`], each once, its alt text, when present, an [`AltText`]. Whether each file is the message's is the
+/// server's to ask of its store.
+pub fn alts_shape(alts: &[FileAlt]) -> Result<Vec<Alt>, FilesError> {
+    if alts.len() > MAX_FILES {
+        return Err(FilesError::TooMany);
+    }
+    let mut shaped: Vec<Alt> = Vec::with_capacity(alts.len());
+    for wire in alts {
+        let file = FileId::parse(&wire.file_id).map_err(|_| FilesError::Length)?;
+        if shaped.iter().any(|alt| alt.file == file) {
+            return Err(FilesError::Repeated);
+        }
+        shaped.push(Alt { file, alt: alt_shape(wire.alt.as_deref())? });
+    }
+    Ok(shaped)
 }
 
 /// The emoji a reaction is made with, proved in shape.
@@ -335,16 +429,62 @@ mod tests {
         assert_eq!(spans_stored(invite, &[link(0, length + 1)]), Err(SpanError::PastTheEnd), "still in range");
     }
 
+    fn sent(id: u8, alt: Option<&str>) -> SentFile {
+        SentFile { file: vec![id; FileId::LEN], alt: alt.map(str::to_string), spoiler: false }
+    }
+
     #[test]
     fn files_are_whole_ids_at_most_ten_each_once() {
-        let ids_of = |count: usize| -> Vec<u8> { (0u8..).take(count).flat_map(|at| [at; FileId::LEN]).collect() };
-        let ids = ids_of(MAX_FILES);
-        assert_eq!(files_shape(&ids).map(|files| files.len()), Ok(MAX_FILES));
+        let files_of = |count: usize| -> Vec<SentFile> { (0u8..).take(count).map(|at| sent(at, None)).collect() };
+        assert_eq!(files_shape(&files_of(MAX_FILES)).map(|files| files.len()), Ok(MAX_FILES));
         assert_eq!(files_shape(&[]), Ok(Vec::new()));
-        assert_eq!(files_shape(&ids[..FileId::LEN + 1]), Err(FilesError::Length));
-        let over = ids_of(MAX_FILES + 1);
-        assert_eq!(files_shape(&over), Err(FilesError::TooMany));
-        assert_eq!(files_shape(&[[7u8; FileId::LEN], [7u8; FileId::LEN]].concat()), Err(FilesError::Repeated));
+        let short = SentFile { file: vec![1; FileId::LEN - 1], ..SentFile::default() };
+        assert_eq!(files_shape(&[short]), Err(FilesError::Length), "a 15-byte id");
+        assert_eq!(files_shape(&files_of(MAX_FILES + 1)), Err(FilesError::TooMany));
+        assert_eq!(files_shape(&[sent(7, None), sent(7, Some("again"))]), Err(FilesError::Repeated));
+    }
+
+    #[test]
+    fn a_file_keeps_its_alt_text_trimmed_and_its_cover() {
+        let covered = SentFile { spoiler: true, ..sent(3, Some("  a cat\non a mat \n")) };
+        let files = files_shape(&[covered, sent(4, None)]).expect("in shape");
+        assert_eq!(files[0].file, FileId::from_bytes([3; FileId::LEN]));
+        assert_eq!(files[0].alt.as_ref().map(AltText::as_str), Some("a cat\non a mat"));
+        assert_eq!(files[0].cover, Cover::Spoiler);
+        assert_eq!((files[1].alt.as_ref(), files[1].cover), (None, Cover::Plain));
+        assert!(files[0].cover.spoiler() && !files[1].cover.spoiler());
+    }
+
+    #[test]
+    fn an_alt_text_over_the_most_is_refused_and_one_at_it_taken() {
+        let at = "é".repeat(MAX_ALT_CHARS);
+        assert_eq!(files_shape(&[sent(1, Some(&at))]).map(|files| files.len()), Ok(1));
+        let over = "é".repeat(MAX_ALT_CHARS + 1);
+        assert_eq!(files_shape(&[sent(1, Some(&over))]), Err(FilesError::Alt(TextRefused::TooLong)));
+    }
+
+    #[test]
+    fn an_empty_alt_text_is_refused_never_taken_for_none() {
+        for empty in ["", " \n\t"] {
+            assert_eq!(files_shape(&[sent(1, Some(empty))]), Err(FilesError::Alt(TextRefused::Empty)), "{empty:?}");
+        }
+        assert_eq!(files_shape(&[sent(1, Some("a\u{202E}b"))]), Err(FilesError::Alt(TextRefused::ControlCharacter)));
+    }
+
+    #[test]
+    fn an_edit_names_each_file_by_its_hex_id_once() {
+        let alt = |file_id: &str, alt: Option<&str>| FileAlt { file_id: file_id.into(), alt: alt.map(str::to_string) };
+        let (one, two) = ("01".repeat(FileId::LEN), "02".repeat(FileId::LEN));
+        let shaped = alts_shape(&[alt(&one, Some("a mat")), alt(&two, None)]).expect("in shape");
+        assert_eq!(shaped[0].file, FileId::from_bytes([1; FileId::LEN]));
+        assert_eq!(shaped[0].alt.as_ref().map(AltText::as_str), Some("a mat"));
+        assert_eq!(shaped[1].alt, None);
+        assert_eq!(alts_shape(&[alt("not hex", None)]), Err(FilesError::Length));
+        assert_eq!(alts_shape(&[alt(&"AB".repeat(FileId::LEN), None)]), Err(FilesError::Length), "lower case only");
+        assert_eq!(alts_shape(&[alt(&one, None), alt(&one, Some("x"))]), Err(FilesError::Repeated));
+        assert_eq!(alts_shape(&[alt(&one, Some(" "))]), Err(FilesError::Alt(TextRefused::Empty)));
+        let many: Vec<FileAlt> = (0u8..=10).map(|at| alt(&format!("{at:02x}").repeat(FileId::LEN), None)).collect();
+        assert_eq!(alts_shape(&many), Err(FilesError::TooMany));
     }
 
     #[test]

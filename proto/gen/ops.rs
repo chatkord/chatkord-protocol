@@ -139,6 +139,8 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::Profile => Sender::Server,
         Kind::SetNote => Sender::Client,
         Kind::SetChannelLimit => Sender::Client,
+        Kind::ListReactors => Sender::Client,
+        Kind::Reactors => Sender::Server,
     }
 }
 
@@ -279,6 +281,8 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::Profile => None,
         Kind::SetNote => Some(Kind::Ok),
         Kind::SetChannelLimit => Some(Kind::Ok),
+        Kind::ListReactors => Some(Kind::Reactors),
+        Kind::Reactors => None,
     }
 }
 
@@ -1289,6 +1293,16 @@ impl Ask for crate::chatkord_v1::SetChannelLimit {
     type Reply = crate::chatkord_v1::Ok;
 }
 
+impl From<crate::chatkord_v1::ListReactors> for Body {
+    fn from(op: crate::chatkord_v1::ListReactors) -> Self {
+        Body::ListReactors(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::ListReactors {
+    type Reply = crate::chatkord_v1::Reactors;
+}
+
 impl Reply for crate::chatkord_v1::Changes {
     fn of(body: Body) -> Option<Self> {
         if let Body::Changes(op) = body { Some(op) } else { None }
@@ -1412,6 +1426,12 @@ impl Reply for crate::chatkord_v1::People {
 impl Reply for crate::chatkord_v1::Profile {
     fn of(body: Body) -> Option<Self> {
         if let Body::Profile(op) = body { Some(op) } else { None }
+    }
+}
+
+impl Reply for crate::chatkord_v1::Reactors {
+    fn of(body: Body) -> Option<Self> {
+        if let Body::Reactors(op) = body { Some(op) } else { None }
     }
 }
 

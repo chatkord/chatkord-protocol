@@ -176,6 +176,8 @@ message WireMessage {
     Profile profile = 134;
     SetNote set_note = 135;
     SetChannelLimit set_channel_limit = 136;
+    ListReactors list_reactors = 137;
+    Reactors reactors = 138;
   }
 }
 

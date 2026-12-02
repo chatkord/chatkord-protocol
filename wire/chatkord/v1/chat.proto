@@ -3,16 +3,18 @@
 // timeline's revision rises with every change to a message of it, and a message carries the revision of its last
 // change, so a client that keeps the higher of two copies never keeps a stale one. Sending, editing and deleting one's
 // own needs `SEND_MESSAGE`; deleting another's, `MANAGE_MESSAGES`; reading a page, the changes or the pins,
-// `CHANNEL_READ`; reacting, `ADD_REACTIONS`; attaching files, `ATTACH_FILES`; pinning, `PIN_MESSAGES`; a span naming
-// `@everyone`, `@here` or a role not `RoleEntry.mentionable`, `MENTION_EVERYONE`. A body's formatting is the markdown
-// kept in its text; spans name only what needs an id, and links. A thread asks the words of the channel its root is in;
-// a conversation gives its members `CHANNEL_READ`, `SEND_MESSAGE`, `ATTACH_FILES` and `ADD_REACTIONS` and no other
-// word, whatever their roles hold, and no one else reads it: a member of the server who is not one of its members is
-// told `NOT_FOUND`. A conversation whose other member is gone (left or banned) stays readable and takes no
-// `SEND_MESSAGE`, `ATTACH_FILES` or `ADD_REACTIONS`: sending is `NOT_AUTHORIZED`. A conversation holds no pin, and a
-// span in it names only a member, an emoji, a link or a channel the sender sees (`INVALID_REQUEST` otherwise); a reader
-// who cannot see that channel reads the mark's text alone. A message may carry one link preview, which its sender's
-// client made from the page its link names and the server only keeps and relays (`LinkPreview`).
+// `CHANNEL_READ`, and so is reading who reacted with an emoji; reacting, `ADD_REACTIONS`; attaching files,
+// `ATTACH_FILES`; pinning, `PIN_MESSAGES`; a span naming `@everyone`, `@here` or a role not `RoleEntry.mentionable`,
+// `MENTION_EVERYONE`. A body's formatting is the markdown kept in its text; spans name only what needs an id, and
+// links. A thread asks the words of the channel its root is in; a conversation gives its members `CHANNEL_READ`,
+// `SEND_MESSAGE`, `ATTACH_FILES` and `ADD_REACTIONS` and no other word, whatever their roles hold, and no one else
+// reads it: a member of the server who is not one of its members is told `NOT_FOUND`. A conversation whose other
+// member is gone (left or banned) stays readable and takes no `SEND_MESSAGE`, `ATTACH_FILES` or `ADD_REACTIONS`:
+// sending is `NOT_AUTHORIZED`. A conversation holds no pin, and a span in it names only a member, an emoji, a link or
+// a channel the sender sees (`INVALID_REQUEST` otherwise); a reader who cannot see that channel reads the mark's text
+// alone. A message may carry one link preview, which its sender's client made from the page its link names and the
+// server only keeps and relays (`LinkPreview`). A message sent silent is unread and counted as any other, but no
+// device alerts for it.
 syntax = "proto3";
 
 package chatkord.v1;
@@ -64,6 +66,8 @@ message Message {
   optional ThreadSummary thread = 18;
   // The preview of the link its body holds, as its sender sent it; absent for none, and once deleted.
   optional LinkCard preview = 19;
+  // Sent silent (`SendMessage.silent`).
+  bool silent = 20;
 }
 
 // The author of a post an incoming webhook made: the name it posted under and the webhook's own name. Both are kept
@@ -123,7 +127,8 @@ message LinkCard {
   string title = 2;
   // As `LinkPreview.description`; empty for none.
   string description = 3;
-  // The picture, with its sides and thumbnail as an `Attachment` has them; absent for none. Its `name` is empty.
+  // The picture, with its sides and thumbnail as an `Attachment` has them; absent for none. Its `name` is empty, it
+  // has no `alt` and is never a spoiler.
   optional Attachment picture = 4;
 }
 
@@ -178,6 +183,22 @@ message Attachment {
   uint32 height = 6;
   // A picture's thumbnail, a file's id; absent for any other file.
   optional string thumbnail = 7;
+  // Its alt text, as sent or last edited; absent for none.
+  optional string alt = 8;
+  // Shown covered until a reader opens it; chosen at send.
+  bool spoiler = 9;
+}
+
+// A file to send with a message, as `SendMessage.files` takes it.
+message SentFile {
+  // A file the sender uploaded and has not sent: its 16-byte id; any other length is `INVALID_REQUEST`.
+  bytes file = 1;
+  // Its alt text: at most 1,024 Unicode scalar values (`proto::rules::MAX_ALT_CHARS`), trimmed, new lines kept; white
+  // space alone, longer, or holding another control character or a direction override (U+202A to U+202E) is
+  // `INVALID_REQUEST`, never cut; absent for none.
+  optional string alt = 2;
+  // The file is shown covered until a reader opens it.
+  bool spoiler = 3;
 }
 
 // One emoji a reaction is made with.
@@ -223,9 +244,7 @@ message SendMessage {
   // What the body names, as `Span` says; out of shape, or naming what the sender may not name, is `INVALID_REQUEST`,
   // and `@everyone`, `@here` or a role not `RoleEntry.mentionable` without `MENTION_EVERYONE` is `NOT_AUTHORIZED`.
   repeated Span spans = 4 [(most) = 200];
-  // Files the sender uploaded and has not sent, each a 16-byte id back to back, at most 10, each once, under
-  // `ATTACH_FILES`; another length, a file of another kind, another's, sent already or missing is `INVALID_REQUEST`.
-  bytes files = 5;
+  reserved 5;
   // The message this answers, in the same timeline, else `INVALID_REQUEST`; absent for none.
   optional string reply_to = 6;
   // The reply mentions the author of the message it answers; ignored without `reply_to`.
@@ -238,6 +257,12 @@ message SendMessage {
   // or of a thread, or of another timeline than `timeline_id`, is `INVALID_REQUEST`; a deleted or unknown one is
   // `NOT_FOUND`. The sender follows the thread, and so does the root's author when a member who reads the channel.
   optional string thread_of = 9;
+  // Files the sender uploaded and has not sent, at most 10, each once, under `ATTACH_FILES`; a file of another kind,
+  // another's, sent already or missing is `INVALID_REQUEST`.
+  repeated SentFile files = 10 [(most) = 10];
+  // The message alerts no one: it is unread and counted as any other, mentions included, but no device shows a
+  // notification or plays a sound for it (`proto::notify::alerts`).
+  bool silent = 11;
 }
 
 // Replaces the body of one's own message, answered with it (`Message`); another's is `NOT_AUTHORIZED`, a deleted one
@@ -247,7 +272,7 @@ message EditMessage {
   option (reply) = "Message";
   // As `Message.message_id`; one no message holds is `NOT_FOUND`.
   string message_id = 1;
-  // As `SendMessage.body`.
+  // As `SendMessage.body`, empty only for a message that carries files.
   string body = 2;
   // As `SendMessage.spans`, replacing the message's; a mention the message already names stays allowed, as it was
   // when written, so only one the edit adds is asked for its word.
@@ -255,6 +280,17 @@ message EditMessage {
   // The message's preview after the edit, replacing the one it had: absent drops it, and the file it held is
   // released. One whose link the new body no longer holds is `INVALID_REQUEST`, as `SendMessage.preview` says.
   optional LinkPreview preview = 4;
+  // Each of the message's files' alt text after the edit, whole as the spans and the preview are: a file not named has
+  // none. A file not of this message, or named twice, is `INVALID_REQUEST`. Only the author edits, as above.
+  repeated FileAlt alts = 5 [(most) = 10];
+}
+
+// One file's alt text in an edit.
+message FileAlt {
+  // As `Attachment.file_id`, 32 lower-case hex digits.
+  string file_id = 1;
+  // As `SentFile.alt`.
+  optional string alt = 2;
 }
 
 // Deletes one's own message, or with `MANAGE_MESSAGES` anyone's, answered with its tombstone (`Message`, no body).
@@ -418,6 +454,33 @@ message ListPins {
   string timeline_id = 1;
   // The pins after the last page's last in that order; absent for the newest.
   optional PinsBefore before = 2;
+}
+
+// Asks who reacted with one emoji on a message, 100 a page, answered `Reactors`, under `CHANNEL_READ` of the message's
+// timeline, as `History` is.
+message ListReactors {
+  option (sent_by) = CLIENT;
+  option (reply) = "Reactors";
+  // As `React.message_id`; a deleted or unknown one is `NOT_FOUND`.
+  string message_id = 1;
+  // As `React.emoji`; one out of shape is `INVALID_REQUEST`. An emoji no one reacted with answers an empty page.
+  ReactionKey emoji = 2;
+  // A user id from the last page's `user_ids`: the page after it; absent for the first.
+  optional string after = 3;
+}
+
+// A page of those who reacted with one emoji.
+message Reactors {
+  option (sent_by) = SERVER;
+  // As `ListReactors.message_id`.
+  string message_id = 1;
+  // As `ListReactors.emoji`.
+  ReactionKey emoji = 2;
+  // Who reacted with it, at most 100 (`proto::rules::REACTORS_PAGE`), in the server's own fixed order of members, each
+  // once, as `Person.user_id`.
+  repeated string user_ids = 3;
+  // More follow the last.
+  bool more = 4;
 }
 
 // The asker is writing in a timeline, under `SEND_MESSAGE`: a tell, sent at most once every 3 seconds while a draft

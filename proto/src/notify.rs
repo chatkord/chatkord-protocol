@@ -305,10 +305,28 @@ pub fn tell(server: ServerSettings, channel: ChannelSettings, mentions: Mentions
     if notable { Mark::Counted } else { Mark::Quiet }
 }
 
+/// How a message was sent: whether it asks devices to alert.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Loudness {
+    /// As any message: a device may alert for it.
+    #[default]
+    Alerting,
+    /// Sent silent (`SendMessage.silent`): counted as any other, alerted for on no device.
+    Silent,
+}
+
+impl Loudness {
+    /// The loudness the wire's `silent` names.
+    pub const fn of_wire(silent: bool) -> Loudness {
+        if silent { Loudness::Silent } else { Loudness::Alerting }
+    }
+}
+
 /// The device's half: whether this device shows a notification and plays its sound for a message the server's half
-/// marked `told`. Only a counted message alerts, and only on the device in use outside the account's Do not disturb.
-pub const fn alerts(told: Mark, here: Here) -> bool {
-    matches!(told, Mark::Counted) && here.alerts_here && !here.quiet
+/// marked `told`. Only a counted message sent [`Loudness::Alerting`] alerts, and only on the device in use outside the
+/// account's Do not disturb.
+pub const fn alerts(told: Mark, loudness: Loudness, here: Here) -> bool {
+    matches!(told, Mark::Counted) && matches!(loudness, Loudness::Alerting) && here.alerts_here && !here.quiet
 }
 
 #[cfg(test)]
@@ -332,7 +350,7 @@ mod tests {
     /// Both halves in turn, as a window asks them.
     fn decide(server: ServerSettings, channel: ChannelSettings, mentions: Mentions, here: Here) -> (Mark, bool) {
         let mark = tell(server, channel, mentions, here.now);
-        (mark, alerts(mark, here))
+        (mark, alerts(mark, Loudness::Alerting, here))
     }
 
     fn alerting(mark: Mark) -> (Mark, bool) {
@@ -432,9 +450,18 @@ mod tests {
         assert_eq!(tell(server, mute, me(), NOW), Mark::Muted { mentioned: true });
         assert_eq!(tell(server, mute, me(), NOW + 1), Mark::Counted, "the mute ends at its time");
         for mark in [Mark::None, Mark::Quiet, Mark::Muted { mentioned: true }] {
-            assert!(!alerts(mark, here()), "{mark:?} never alerts, whatever the device");
+            assert!(!alerts(mark, Loudness::Alerting, here()), "{mark:?} never alerts, whatever the device");
         }
-        assert!(alerts(Mark::Counted, here()));
+        assert!(alerts(Mark::Counted, Loudness::Alerting, here()));
+    }
+
+    #[test]
+    fn a_silent_mention_is_counted_as_any_other_yet_alerts_no_device() {
+        let (server, channel) = (ServerSettings::default(), ChannelSettings::default());
+        let told = tell(server, channel, me(), NOW);
+        assert_eq!(told, Mark::Counted);
+        assert!(!alerts(told, Loudness::of_wire(true), here()));
+        assert!(alerts(told, Loudness::of_wire(false), here()));
     }
 
     fn idle(seconds: u64) -> Device {

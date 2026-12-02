@@ -24,9 +24,9 @@ pub use hosting::{
 };
 pub use link::{LinkTarget, Scheme, find_links};
 pub use message::{
-    COUNT_CAP, FilesError, MAX_FILES, MAX_PINS, MAX_REACTIONS, MAX_SPANS, PINS_PAGE, Reacted, ReactionRefused,
-    SpanError, SpanKind, Spanned, Spans, TYPING_EVERY, TYPING_LAPSE, files_shape, reaction_shape, spans_shape,
-    spans_stored,
+    Alt, AltText, COUNT_CAP, Cover, FilesError, MAX_ALT_CHARS, MAX_FILES, MAX_PINS, MAX_REACTIONS, MAX_SPANS,
+    PINS_PAGE, REACTORS_PAGE, Reacted, ReactionRefused, Sent, SpanError, SpanKind, Spanned, Spans, TYPING_EVERY,
+    TYPING_LAPSE, alts_shape, files_shape, reaction_shape, spans_shape, spans_stored,
 };
 pub use preview::{MAX_PREVIEW_DESCRIPTION_CHARS, MAX_PREVIEW_TITLE_CHARS, PreviewRefused, Previewed, preview_shape};
 pub use search::{
