@@ -112,6 +112,15 @@ pub(crate) enum Shape {
     Message(Option<usize>),
 }
 
+impl Shape {
+    /// Whether each value is length-delimited on the wire, so a list of them is one entry a value: text, bytes and
+    /// messages, never a packed list of numbers.
+    #[cfg(any(test, feature = "testing"))]
+    pub(crate) fn is_delimited(&self) -> bool {
+        matches!(self, Self::Text | Self::Bytes | Self::Message(_))
+    }
+}
+
 /// One field of a message.
 #[derive(Clone, Debug)]
 pub(crate) struct Field {
@@ -283,16 +292,11 @@ mod tests {
     }
 
     #[test]
-    fn a_most_is_stated_only_on_a_repeated_field_of_messages() {
+    fn a_most_is_stated_only_on_a_repeated_field_of_length_delimited_entries() {
         // The walk counts a list by its length-delimited entries, which a packed list of numbers is not.
         for message in &SCHEMA.messages {
             for field in message.fields.values().filter(|field| field.most.is_some()) {
-                assert!(
-                    field.repeated && matches!(field.shape, Shape::Message(Some(_))),
-                    "{}.{} states a most",
-                    message.name,
-                    field.name
-                );
+                assert!(field.repeated && field.shape.is_delimited(), "{}.{} states a most", message.name, field.name);
             }
         }
     }

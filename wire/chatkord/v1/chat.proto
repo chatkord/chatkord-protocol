@@ -510,27 +510,52 @@ message FollowedThreads {
   repeated FollowedThread threads = 1;
 }
 
-// Searches the messages this account may read for words, answered `SearchPage`, under no word: what is found is
-// only in timelines the asker reads, a channel it sees, a conversation it is in or a thread of a channel it sees. A
-// message is found by the words of its body as it is now (a tombstone never, an edited-away word no longer), a little
-// after it is sent. Every word typed must be in the body, the last one as far as it goes (a prefix), in any order and
-// case, with accents ignored; nothing typed is read as syntax. The words are also looked for
-// in the names of a message's attachments, each match saying which it was (`Found`). Newest first, at most 50 a page
-// (`proto::rules::PINS_PAGE`, and no more than fit half a frame). The query is at most 100 Unicode scalar values
-// (`proto::rules::MAX_SEARCH_CHARS`) shaped as a name is (trimmed, no control character or direction override) and
-// holds at least one word, else `INVALID_REQUEST`; searches are paced per account, one more than that is
-// `RATE_LIMITED`.
+// Searches the messages this account may read, answered `SearchPage`, under no word: what is found is only in
+// timelines the asker reads, a channel it sees, a conversation it is in or a thread of a channel it sees. A message is
+// found by the words of its body as it is now (a tombstone never, an edited-away word no longer), a little after it
+// is sent. Every word typed must be in the body, the last one as far as it goes (a prefix), in any order and case,
+// with accents ignored; nothing typed is read as syntax. The words are also looked for in the names of a message's
+// attachments, each match saying which it was (`Found`). Each filter given narrows what is found, all of them
+// together; with a filter the words may be left out, and then every message the filters keep is found. Newest first,
+// at most 50 a page (`proto::rules::PINS_PAGE`, and no more than fit half a frame). The query is at most 100 Unicode
+// scalar values (`proto::rules::MAX_SEARCH_CHARS`) shaped as a name is (trimmed, no control character or direction
+// override); one that holds no word and comes with no filter, a `has` this end does not know or more than three, or a
+// `sent_after` not before `sent_before` is `INVALID_REQUEST` (`proto::rules::SearchAsk`); searches are paced per
+// account, one more than that is `RATE_LIMITED`.
 message Search {
   option (sent_by) = CLIENT;
   option (reply) = "SearchPage";
-  // What was typed.
+  // What was typed; empty for none when a filter is given.
   string query = 1;
   // Only this timeline and, if it is a channel's, the threads started in it; absent for everywhere the asker reads. One
-  // the asker does not read, or none, is `NOT_FOUND`, as `History` says. The client's window always searches the whole
-  // server and leaves it absent; the server still honours it.
+  // the asker does not read, or none, is `NOT_FOUND`, as `History` says.
   optional string timeline_id = 2;
   // The matches after the last page's last, in that order; absent for the newest.
   optional SearchBefore before = 3;
+  // Only messages sent by one of these members, as `MemberSummary.user_id` names them, at most 10
+  // (`proto::rules::MAX_SEARCH_AUTHORS`); none for anyone. More, or a well-formed id of no member, is
+  // `INVALID_REQUEST`; a webhook's message, or one of an account since deleted, is found by no author.
+  repeated string author_ids = 4 [(most) = 10];
+  // Only messages that hold every one of these, at most 3; one named twice counts once.
+  repeated Has has = 5;
+  // Only messages sent at or after this time, in seconds since the epoch; absent for no bound.
+  optional int64 sent_after = 6;
+  // Only messages sent before this time, in seconds since the epoch; absent for no bound.
+  optional int64 sent_before = 7;
+  // Only pinned messages.
+  bool pinned = 8;
+}
+
+// What a message holds, as a search filters by it (`Search.has`).
+enum Has {
+  // None, or one this end does not know: refused in a search.
+  HAS_UNSPECIFIED = 0;
+  // An attachment that is a picture.
+  PICTURE = 1;
+  // An attachment that is not a picture.
+  FILE = 2;
+  // A link in its body (`Span.link`).
+  LINK = 3;
 }
 
 // Where a page of matches ends: its last match's message. Ids rise with time and are unique, so this alone orders.

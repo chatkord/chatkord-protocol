@@ -29,7 +29,9 @@ pub use message::{
     spans_stored,
 };
 pub use preview::{MAX_PREVIEW_DESCRIPTION_CHARS, MAX_PREVIEW_TITLE_CHARS, PreviewRefused, Previewed, preview_shape};
-pub use search::{MAX_SEARCH_CHARS, QueryRefused, SearchQuery};
+pub use search::{
+    Holding, MAX_SEARCH_AUTHORS, MAX_SEARCH_CHARS, Period, QueryRefused, SearchAsk, SearchQuery, SearchRefused,
+};
 
 /// The longest a username may be, in bytes (it is ASCII).
 pub const MAX_HANDLE_BYTES: usize = 32;

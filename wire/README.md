@@ -66,9 +66,10 @@ downloaded over HTTP as a file's are (`GET /v1/files/reports/<id>`, the same ses
 - **`Heartbeat` is the client's own liveness fact**, not a server-internal keepalive: a connection that died without
   a close frame is something the client acts on, not a 30-second silence
   (a socket whose peer address stopped existing is found by the client's own check, not waited for).
-- **A repeated field a client sends states its most** (`[(most) = N]`). The server decodes an op's payload only once
-  its kind says the socket may send it, and it then costs about its own
-  bytes; a list without a most would let a frame of empty entries cost many times its size. A frame holding more
+- **A repeated field of messages, text or bytes a client sends states its most** (`[(most) = N]`). The server decodes
+  an op's payload only once its kind says the socket may send it, and it then costs about its own
+  bytes; a list without a most would let a frame of empty entries cost many times its size. A packed list of numbers
+  decodes into about its bytes, states none and is bounded where it is parsed. A frame holding more
   entries than a list's most is refused `INVALID_REQUEST` before it is decoded (`proto::entries`), and
   `proto/tests/decode_cost.rs` reads each op's fields from the descriptor, fails for a list a client sends
   that states none, and fills each list to its most. A server's lists state none, so both ends count a frame's

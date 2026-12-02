@@ -378,8 +378,8 @@ pub fn fields_of(op: &Body) -> Vec<u32> {
     numbers
 }
 
-/// Whether the message `op` carries holds a repeated field that states no most (`options.proto`'s `most`), itself
-/// or in a message it holds.
+/// Whether the message `op` carries holds a repeated field of length-delimited values that states no most
+/// (`options.proto`'s `most`), itself or in a message it holds. A packed list of numbers decodes into about its bytes.
 #[cfg(any(test, feature = "testing"))]
 pub fn carries_unbounded_repeated(op: &Body) -> bool {
     let schema = &*crate::schema::SCHEMA;
@@ -390,7 +390,7 @@ pub fn carries_unbounded_repeated(op: &Body) -> bool {
         seen.push(message);
         schema.messages.get(message).is_some_and(|message| {
             message.fields.values().any(|field| {
-                (field.repeated && field.most.is_none())
+                (field.repeated && field.most.is_none() && field.shape.is_delimited())
                     || matches!(field.shape, crate::schema::Shape::Message(Some(held)) if repeats(schema, held, seen))
             })
         })
