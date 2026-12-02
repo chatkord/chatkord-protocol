@@ -225,8 +225,8 @@ message MemberPictured {
   optional string picture = 2;
 }
 
-// The server's name, colour, picture, switches or caps changed: all as they are now, absent for none; told to every
-// signed-in session.
+// The server's name, colour, picture, banner, switches or caps changed: all as they are now, absent for none; told to
+// every signed-in session.
 message ServerChanged {
   // Trimmed, at most 64 characters; absent, people see the server's address.
   optional string name = 1;
@@ -240,6 +240,8 @@ message ServerChanged {
   uint64 attachment_max_bytes = 5;
   // The most bytes one account's files may hold now, as `ServerHello.account_files_max_bytes`; absent for no limit.
   optional uint64 account_files_max_bytes = 6;
+  // A file's id, 32 lower-case hex digits; absent, the server has no banner.
+  optional string banner = 7;
 }
 
 // This account's roles, their words or their order changed, or what it may see: what `LoginAck` said of it, again;

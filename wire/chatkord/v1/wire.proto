@@ -178,6 +178,7 @@ message WireMessage {
     SetChannelLimit set_channel_limit = 136;
     ListReactors list_reactors = 137;
     Reactors reactors = 138;
+    SetServerBanner set_server_banner = 139;
   }
 }
 
@@ -222,4 +223,6 @@ message ServerHello {
   optional uint64 account_files_max_bytes = 8;
   // Each switch an administrator has set off, once, in the order of the enum; none when all are on.
   repeated Switch switched_off = 9;
+  // Its banner, a file's id fetched over HTTP once signed in; absent for none.
+  optional string banner = 10;
 }

@@ -112,18 +112,33 @@ pub const EMOJI_SIDE: u32 = 128;
 pub const EMOJI_STORED_BYTES: u64 = 128 * KIB;
 
 /// A kept profile banner is a PNG of this many pixels wide, made by the server.
-pub const BANNER_WIDTH: u32 = 680;
+pub const PROFILE_BANNER_WIDTH: u32 = 680;
 
 /// A kept profile banner is a PNG of this many pixels high, made by the server.
-pub const BANNER_HEIGHT: u32 = 240;
+pub const PROFILE_BANNER_HEIGHT: u32 = 240;
 
 /// A kept banner is at most this many bytes: more than a 680 by 240 RGBA PNG can take, so a server sending more is not
 /// sending one of ours.
-pub const BANNER_STORED_BYTES: u64 = MIB;
+pub const PROFILE_BANNER_STORED_BYTES: u64 = MIB;
 
 const _: () = assert!(
-    BANNER_STORED_BYTES > BANNER_WIDTH as u64 * BANNER_HEIGHT as u64 * 4 * 5 / 4,
+    PROFILE_BANNER_STORED_BYTES > PROFILE_BANNER_WIDTH as u64 * PROFILE_BANNER_HEIGHT as u64 * 4 * 5 / 4,
     "a kept banner's bound holds its pixels uncompressed, with room for a PNG's filter bytes and chunks"
+);
+
+/// A kept server banner is a PNG of this many pixels wide, made by the server.
+pub const SERVER_BANNER_WIDTH: u32 = 960;
+
+/// A kept server banner is a PNG of this many pixels high, made by the server.
+pub const SERVER_BANNER_HEIGHT: u32 = 540;
+
+/// A kept server banner is at most this many bytes: more than a 960 by 540 RGBA PNG can take, so a server sending more
+/// is not sending one of ours.
+pub const SERVER_BANNER_STORED_BYTES: u64 = 3 * MIB;
+
+const _: () = assert!(
+    SERVER_BANNER_STORED_BYTES > SERVER_BANNER_WIDTH as u64 * SERVER_BANNER_HEIGHT as u64 * 4 * 5 / 4,
+    "a kept server banner's bound holds its pixels uncompressed, with room for a PNG's filter bytes and chunks"
 );
 
 /// What a file is for, which decides its bounds, its intake and who may upload and see it. The store's
@@ -144,19 +159,23 @@ pub enum FileKind {
     /// as a server's picture is.
     ProfilePicture,
     /// A member's own banner: uploaded by any member for itself, seen by every member once it is set; bounded as a
-    /// picture is on intake and made at [`BANNER_WIDTH`] by [`BANNER_HEIGHT`].
+    /// picture is on intake and made at [`PROFILE_BANNER_WIDTH`] by [`PROFILE_BANNER_HEIGHT`].
     ProfileBanner,
+    /// The server's banner: uploaded by a holder of `MANAGE_SERVER`, seen by every member once it is set; bounded as a
+    /// picture is on intake and made at [`SERVER_BANNER_WIDTH`] by [`SERVER_BANNER_HEIGHT`].
+    ServerBanner,
 }
 
 impl FileKind {
     /// Every kind, in a fixed order.
-    pub const ALL: [FileKind; 6] = [
+    pub const ALL: [FileKind; 7] = [
         FileKind::ServerPicture,
         FileKind::Attachment,
         FileKind::Thumbnail,
         FileKind::Emoji,
         FileKind::ProfilePicture,
         FileKind::ProfileBanner,
+        FileKind::ServerBanner,
     ];
 
     /// The kind's word, as the store keeps it and an upload names it.
@@ -168,6 +187,7 @@ impl FileKind {
             FileKind::Emoji => "emoji",
             FileKind::ProfilePicture => "profile-picture",
             FileKind::ProfileBanner => "profile-banner",
+            FileKind::ServerBanner => "server-banner",
         }
     }
 
@@ -185,7 +205,9 @@ impl FileKind {
     /// server takes: each server's own is its operator's setting.
     pub const fn upload_bytes(self) -> u64 {
         match self {
-            FileKind::ServerPicture | FileKind::ProfilePicture | FileKind::ProfileBanner => PICTURE_UPLOAD_BYTES,
+            FileKind::ServerPicture | FileKind::ProfilePicture | FileKind::ProfileBanner | FileKind::ServerBanner => {
+                PICTURE_UPLOAD_BYTES
+            }
             FileKind::Attachment => ATTACHMENT_MOST_BYTES,
             FileKind::Thumbnail => 0,
             FileKind::Emoji => EMOJI_UPLOAD_BYTES,
@@ -196,7 +218,8 @@ impl FileKind {
     pub const fn stored_bytes(self) -> u64 {
         match self {
             FileKind::ServerPicture | FileKind::ProfilePicture => PICTURE_STORED_BYTES,
-            FileKind::ProfileBanner => BANNER_STORED_BYTES,
+            FileKind::ProfileBanner => PROFILE_BANNER_STORED_BYTES,
+            FileKind::ServerBanner => SERVER_BANNER_STORED_BYTES,
             FileKind::Attachment => ATTACHMENT_MOST_BYTES,
             FileKind::Thumbnail => THUMBNAIL_STORED_BYTES,
             FileKind::Emoji => EMOJI_STORED_BYTES,

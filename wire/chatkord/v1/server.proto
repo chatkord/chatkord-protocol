@@ -1,9 +1,9 @@
-// The server itself as people see it: its name, its colour and its picture, which an administrator sets (`MANAGE_SERVER`),
-// the debug report the same administrators may ask for, and its settings: which switches are on and the
-// hosting facts (public address, caps and limits), all under `MANAGE_SERVER`.
+// The server itself as people see it: its name, its colour, its picture and its banner, which an administrator sets
+// (`MANAGE_SERVER`), the debug report the same administrators may ask for, and its settings: which switches are on and
+// the hosting facts (public address, caps and limits), all under `MANAGE_SERVER`.
 // Every signed-in session is told a change (`ServerChanged`), and a new one reads them in the greeting
-// (`ServerHello`). A colour is told as `#RRGGBB`; a picture is a file's id, 32 lower-case hex digits, whose bytes travel
-// over HTTP.
+// (`ServerHello`). A colour is told as `#RRGGBB`; a picture and a banner are each a file's id, 32 lower-case hex
+// digits, whose bytes travel over HTTP.
 syntax = "proto3";
 
 package chatkord.v1;
@@ -38,6 +38,16 @@ message SetServerPicture {
   // A file's id, 32 lower-case hex digits, else `INVALID_REQUEST`; a file of another kind, unknown, or one the asker
   // may not see is `NOT_FOUND`.
   optional string picture = 1;
+}
+
+// Makes a file the asking admin may see (an upload of theirs, `POST /v1/files?kind=server-banner`) the
+// server's banner above its channel list, or with none goes back to no banner.
+message SetServerBanner {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // A file's id, 32 lower-case hex digits, else `INVALID_REQUEST`; a file of another kind, unknown, or one the asker
+  // may not see is `NOT_FOUND`.
+  optional string banner = 1;
 }
 
 // Asks for the server's debug report, under `MANAGE_SERVER`:

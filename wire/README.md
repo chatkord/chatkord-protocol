@@ -21,7 +21,7 @@ can be sent by neither.
 | `chatkord/v1/notify.proto` | An account's notification settings for the server and each channel: a level, suppressions, a mute, set and read whole; and which device of an account alerts (`Activity`, `DeviceInUse`). |
 | `chatkord/v1/voice.proto` | Voice: joining, producing and taking tracks, who takes a stream, the SFU's opaque surface. |
 | `chatkord/v1/events.proto` | One-way announcements, the only place stream lifetime is decided: what every signed-in session is told whatever room it is in (each change of a channel it may see and of the categories, who is in each voice room it may see, a member's new name or colour, the roles and the server's emoji changing, the server's name and colour), and an account's own standing when its roles or sight change, its own reactions and its notification settings. |
-| `chatkord/v1/server.proto` | The server itself as people see it: its name, colour and picture, its debug report, its feature switches and its hosting facts (public address and the files an owner allows), set by an admin. |
+| `chatkord/v1/server.proto` | The server itself as people see it: its name, colour, picture and banner, its debug report, its feature switches and its hosting facts (public address and the files an owner allows), set by an admin. |
 | `chatkord/v1/webhook.proto` | Incoming webhooks: made, listed, regenerated and deleted, and the secret shown once. |
 | `chatkord/v1/wire.proto` | `WireMessage`: every op named exactly once, plus the framing facts. |
 

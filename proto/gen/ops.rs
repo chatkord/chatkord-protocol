@@ -141,6 +141,7 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::SetChannelLimit => Sender::Client,
         Kind::ListReactors => Sender::Client,
         Kind::Reactors => Sender::Server,
+        Kind::SetServerBanner => Sender::Client,
     }
 }
 
@@ -283,6 +284,7 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::SetChannelLimit => Some(Kind::Ok),
         Kind::ListReactors => Some(Kind::Reactors),
         Kind::Reactors => None,
+        Kind::SetServerBanner => Some(Kind::Ok),
     }
 }
 
@@ -1301,6 +1303,16 @@ impl From<crate::chatkord_v1::ListReactors> for Body {
 
 impl Ask for crate::chatkord_v1::ListReactors {
     type Reply = crate::chatkord_v1::Reactors;
+}
+
+impl From<crate::chatkord_v1::SetServerBanner> for Body {
+    fn from(op: crate::chatkord_v1::SetServerBanner) -> Self {
+        Body::SetServerBanner(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetServerBanner {
+    type Reply = crate::chatkord_v1::Ok;
 }
 
 impl Reply for crate::chatkord_v1::Changes {
