@@ -75,8 +75,9 @@ impl std::fmt::Debug for ReportId {
 const KIB: u64 = 1024;
 const MIB: u64 = 1024 * KIB;
 
-/// A picture sent to be a server's or a member's picture: at most this many bytes, refused before it is read.
-pub const PICTURE_UPLOAD_BYTES: u64 = 2 * MIB;
+/// A picture sent to be a server's or a member's picture or banner: at most this many bytes, refused before it is
+/// read (Fluxer's).
+pub const PICTURE_UPLOAD_BYTES: u64 = 10 * MIB;
 
 /// A picture sent may be at most this many pixels on a side, read from its header before it is decoded.
 pub const PICTURE_UPLOAD_SIDE: u32 = 4096;
@@ -102,8 +103,8 @@ pub const THUMBNAIL_BOX: (u32, u32) = (800, 600);
 /// A thumbnail is at most this many bytes: more than an 800 x 600 RGBA PNG can take.
 pub const THUMBNAIL_STORED_BYTES: u64 = 4 * MIB;
 
-/// An emoji sent: at most this many bytes, refused before it is read.
-pub const EMOJI_UPLOAD_BYTES: u64 = 256 * KIB;
+/// An emoji sent: at most this many bytes, refused before it is read (Fluxer's).
+pub const EMOJI_UPLOAD_BYTES: u64 = 512 * KIB;
 
 /// A kept emoji is a PNG of this many pixels on a side, made by the server.
 pub const EMOJI_SIDE: u32 = 128;

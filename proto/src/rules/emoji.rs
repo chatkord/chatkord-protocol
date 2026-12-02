@@ -2,6 +2,7 @@
 //! the picture's bounds, and the shape a Unicode emoji has. The server holds no emoji database, so it checks the
 //! shape alone; the client's picker offers only emoji its database knows.
 
+pub use crate::files::{EMOJI_SIDE, EMOJI_UPLOAD_BYTES};
 use std::ops::RangeInclusive;
 
 /// The most custom emoji one server holds, as Discord's highest tier allows.
@@ -12,12 +13,6 @@ pub const MIN_EMOJI_NAME: usize = 2;
 
 /// The longest a custom emoji's name may be, in bytes.
 pub const MAX_EMOJI_NAME: usize = 32;
-
-/// A picture sent to be a custom emoji: at most this many bytes, refused before it is read.
-pub const EMOJI_UPLOAD_BYTES: u64 = 256 * 1024;
-
-/// A kept custom emoji is a PNG of this many pixels on a side, made by the server.
-pub const EMOJI_SIDE: u32 = 128;
 
 /// The longest a Unicode emoji a reaction names may be, in bytes.
 pub const MAX_UNICODE_EMOJI_BYTES: usize = 32;
