@@ -50,7 +50,7 @@ impl SearchQuery {
 }
 
 /// The most members a search names as its authors (`Search.author_ids`), the schema's `most` for that list.
-pub const MAX_SEARCH_AUTHORS: usize = 10;
+pub const MAX_SEARCH_AUTHORS: usize = 100;
 
 /// How many kinds of [`Holding`] there are, the most `Search.has` lists.
 const HOLDINGS: usize = 3;
@@ -60,7 +60,7 @@ const HOLDINGS: usize = 3;
 pub enum Holding {
     /// An attachment that is a picture.
     Picture,
-    /// An attachment that is not a picture.
+    /// An attachment of any kind, a picture included.
     File,
     /// A link in its body.
     Link,
@@ -111,7 +111,7 @@ pub struct SearchAsk {
     query: Option<SearchQuery>,
     has: BTreeSet<Holding>,
     period: Period,
-    pinned: bool,
+    pinned: Option<bool>,
 }
 
 impl SearchAsk {
@@ -137,7 +137,7 @@ impl SearchAsk {
         {
             return Err(SearchRefused::InvertedPeriod);
         }
-        let filtered = !asked.author_ids.is_empty() || !has.is_empty() || !period.is_open() || asked.pinned;
+        let filtered = !asked.author_ids.is_empty() || !has.is_empty() || !period.is_open() || asked.pinned.is_some();
         let query = match SearchQuery::parse(&asked.query) {
             Ok(query) => Some(query),
             Err(QueryRefused::NoWord) if filtered => None,
@@ -161,8 +161,8 @@ impl SearchAsk {
         self.period
     }
 
-    /// Whether only pinned messages are found.
-    pub fn pinned(&self) -> bool {
+    /// Only pinned messages when true, only unpinned when false; none for either.
+    pub fn pinned(&self) -> Option<bool> {
         self.pinned
     }
 }
@@ -184,7 +184,8 @@ mod tests {
             Search { has: vec![Has::Link.into()], ..Search::default() },
             Search { sent_after: Some(0), ..Search::default() },
             Search { sent_before: Some(0), ..Search::default() },
-            Search { pinned: true, ..Search::default() },
+            Search { pinned: Some(true), ..Search::default() },
+            Search { pinned: Some(false), ..Search::default() },
         ];
         for filter in filters {
             let ask = SearchAsk::parse(&filter);
@@ -192,7 +193,7 @@ mod tests {
             let worded = SearchAsk::parse(&Search { query: "hello".into(), ..filter });
             assert_eq!(worded.map(|ask| ask.query().map(|query| query.words().len())), Ok(Some(1)));
         }
-        let long = Search { query: "a".repeat(MAX_SEARCH_CHARS + 1), pinned: true, ..Search::default() };
+        let long = Search { query: "a".repeat(MAX_SEARCH_CHARS + 1), pinned: Some(true), ..Search::default() };
         assert_eq!(SearchAsk::parse(&long), Err(SearchRefused::Query(QueryRefused::TooLong)), "a filter never cuts");
     }
 

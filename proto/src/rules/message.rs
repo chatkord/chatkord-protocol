@@ -15,7 +15,7 @@ pub const MAX_SPANS: usize = 200;
 pub const MAX_FILES: usize = 10;
 
 /// The most Unicode scalar values a file's alt text holds; a longer one is refused, never cut.
-pub const MAX_ALT_CHARS: usize = 1024;
+pub const MAX_ALT_CHARS: usize = 4096;
 
 /// The most distinct emoji one message is reacted with, as Discord allows.
 pub const MAX_REACTIONS: usize = 20;

@@ -169,6 +169,10 @@ pub const MAX_TOPIC_CHARS: usize = 1024;
 /// The most members a voice channel's limit may allow in its room.
 pub const MAX_VOICE_LIMIT: u32 = 99;
 
+/// While any camera is on in a voice place, it holds at most this many members, and a camera is not turned on in one
+/// holding more.
+pub const MAX_ROOM_WITH_CAMERA: usize = 25;
+
 /// A voice channel's member limit: 1 to [`MAX_VOICE_LIMIT`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VoiceLimit(u32);

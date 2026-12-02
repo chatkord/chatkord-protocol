@@ -193,7 +193,7 @@ message Attachment {
 message SentFile {
   // A file the sender uploaded and has not sent: its 16-byte id; any other length is `INVALID_REQUEST`.
   bytes file = 1;
-  // Its alt text: at most 1,024 Unicode scalar values (`proto::rules::MAX_ALT_CHARS`), trimmed, new lines kept; white
+  // Its alt text: at most 4,096 Unicode scalar values (`proto::rules::MAX_ALT_CHARS`), trimmed, new lines kept; white
   // space alone, longer, or holding another control character or a direction override (U+202A to U+202E) is
   // `INVALID_REQUEST`, never cut; absent for none.
   optional string alt = 2;
@@ -596,18 +596,18 @@ message Search {
   optional string timeline_id = 2;
   // The matches after the last page's last, in that order; absent for the newest.
   optional SearchBefore before = 3;
-  // Only messages sent by one of these members, as `MemberSummary.user_id` names them, at most 10
-  // (`proto::rules::MAX_SEARCH_AUTHORS`); none for anyone. More, or a well-formed id of no member, is
-  // `INVALID_REQUEST`; a webhook's message, or one of an account since deleted, is found by no author.
-  repeated string author_ids = 4 [(most) = 10];
+  // Only messages sent by one of these accounts, as `MemberSummary.user_id` names them, at most 100
+  // (`proto::rules::MAX_SEARCH_AUTHORS`); none for anyone; any well-formed id is taken, a member or not, so the
+  // messages of one who left are still found; more is `INVALID_REQUEST`; a webhook's message is found by no author.
+  repeated string author_ids = 4 [(most) = 100];
   // Only messages that hold every one of these, at most 3; one named twice counts once.
   repeated Has has = 5;
   // Only messages sent at or after this time, in seconds since the epoch; absent for no bound.
   optional int64 sent_after = 6;
   // Only messages sent before this time, in seconds since the epoch; absent for no bound.
   optional int64 sent_before = 7;
-  // Only pinned messages.
-  bool pinned = 8;
+  // Only pinned messages when true, only messages not pinned when false; absent for either.
+  optional bool pinned = 8;
 }
 
 // What a message holds, as a search filters by it (`Search.has`).
@@ -616,7 +616,7 @@ enum Has {
   HAS_UNSPECIFIED = 0;
   // An attachment that is a picture.
   PICTURE = 1;
-  // An attachment that is not a picture.
+  // An attachment of any kind, a picture included.
   FILE = 2;
   // A link in its body (`Span.link`).
   LINK = 3;

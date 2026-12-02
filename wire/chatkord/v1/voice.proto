@@ -31,7 +31,8 @@ message VoiceJoin {
   option (reply) = "VoiceState";
   // A voice channel's id; a text channel and an unknown id are the same `NOT_FOUND`. Asked
   // under `START_VOICE`; a connection already in voice is `ALREADY_IN_VOICE`. A room holding as many members as the
-  // channel's limit is `ROOM_FULL`, whoever asks; a member already in it is not counted against their own join. Joined
+  // channel's limit is `ROOM_FULL`, whoever asks; a member already in it is not counted against their own join. While a camera is on in the room, a join past
+  // `proto::rules::MAX_ROOM_WITH_CAMERA` members is `ROOM_FULL`. Joined
   // without `SPEAK` the member is a listener (`MemberSummary.listener`).
   string channel_id = 1;
   // The member's own mute. An account an administrator holds muted is paused whatever this says.
@@ -88,7 +89,8 @@ message VoiceProduce {
   option (sent_by) = CLIENT;
   option (reply) = "Ok";
   // At most one live track of each kind per place; a second is `INVALID_REQUEST`. A place's produces, stops and state
-  // changes share one budget, 8 at once and 4 a second after (`RATE_LIMITED`).
+  // changes share one budget, 8 at once and 4 a second after (`RATE_LIMITED`). A `CAMERA` in a place holding more than
+  // `proto::rules::MAX_ROOM_WITH_CAMERA` members is `CAMERAS_FULL`.
   TrackKind kind = 1;
   // Its codecs are all audio or all video, as `kind` is. Its CNAME and each codec's format parameters (at most 32) are
   // tokens another member's SDP may carry: 1 to 64 bytes of `[A-Za-z0-9+/=_.-]`.
@@ -221,14 +223,14 @@ message StreamRef {
 
 // Who takes one live screen, screen sound or camera now: a consumer of it started and not paused. Told whole to
 // everyone in the room each time it changes; a stream begins with nobody taking it, and its end (`ProducerClosed`)
-// ends its list. A microphone is never told.
+// ends its list. A microphone is never told, nor a camera: only a screen share and its sound.
 message StreamWatchers {
   // The room, spelled as `VoiceState.channel_id` is.
   string channel_id = 1;
   // The producing member as others see them; this connection's own account when it is the sharer, which encodes only
   // while the list is not empty.
   string user_id = 2;
-  // Never `TRACK_KIND_UNSPECIFIED` or `MICROPHONE`.
+  // `SCREEN_VIDEO` or `SCREEN_AUDIO`; a camera is never told, nor `MICROPHONE` or `TRACK_KIND_UNSPECIFIED`.
   TrackKind kind = 3;
   // Each watcher as others see them, never the producer.
   repeated string watchers = 4;
@@ -250,6 +252,6 @@ message VoiceState {
   SfuOffer send = 4;
   // Present beside `send`, with the same `router_rtp`; connected by an `SfuAnswer` naming `RECEIVE`.
   SfuOffer receive = 5;
-  // Every live shown stream's watchers, those nobody takes left out.
+  // Every live shown screen stream's watchers, those nobody takes left out; a camera's never.
   repeated StreamWatchers watchers = 6;
 }

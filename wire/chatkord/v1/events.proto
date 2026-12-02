@@ -72,6 +72,8 @@ message Event {
     ChannelTopicChanged channel_topic_changed = 44;
     ChannelLimitChanged channel_limit_changed = 45;
     StreamWatchers stream_watchers = 46;
+    NoteChanged note_changed = 47;
+    ProfileChanged profile_changed = 48;
   }
 }
 
@@ -160,7 +162,8 @@ message RoomSnapshot {
   repeated StreamRef streams = 3;
   reserved 4;
   reserved "watched";
-  // Every live shown stream's watchers, those nobody takes left out, as `StreamWatchers` last told.
+  // Every live shown screen stream's watchers, those nobody takes left out, as `StreamWatchers` last told; a
+  // camera's never.
   repeated StreamWatchers watchers = 5;
 }
 
@@ -242,6 +245,10 @@ message ServerChanged {
   optional uint64 account_files_max_bytes = 6;
   // A file's id, 32 lower-case hex digits; absent, the server has no banner.
   optional string banner = 7;
+  // The kept banner's size in pixels, as `ServerHello.banner_width`; zero when there is none.
+  uint32 banner_width = 8;
+  // The kept banner's height in pixels; zero when there is none.
+  uint32 banner_height = 9;
 }
 
 // This account's roles, their words or their order changed, or what it may see: what `LoginAck` said of it, again;

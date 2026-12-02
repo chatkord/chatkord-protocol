@@ -225,4 +225,8 @@ message ServerHello {
   repeated Switch switched_off = 9;
   // Its banner, a file's id fetched over HTTP once signed in; absent for none.
   optional string banner = 10;
+  // The kept banner's width in pixels, so its aspect is known before it is fetched; zero when there is none.
+  uint32 banner_width = 11;
+  // The kept banner's height in pixels; zero when there is none.
+  uint32 banner_height = 12;
 }

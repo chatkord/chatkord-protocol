@@ -117,6 +117,8 @@ enum ErrorCode {
   NO_VOICE_ADDRESS = 15;
   // A voice join to a room holding as many members as its channel's limit: nothing is joined.
   ROOM_FULL = 16;
+  // A camera asked for in a voice place holding more than `proto::rules::MAX_ROOM_WITH_CAMERA` members.
+  CAMERAS_FULL = 17;
 }
 
 // Why a session, a voice place or one stream ended, which the client says to the person and acts on.

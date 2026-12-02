@@ -3,7 +3,8 @@
 // person's popover show it; kept current by `PersonArrived`, `PersonLeft`, `MemberRenamed`, `MemberRecoloured`,
 // `MemberPictured` and `MemberRolesChanged`, each told to every signed-in session in the store's order, and by
 // `PresenceChanged`, told out of that order. A member's bio, pronouns, banner and the asker's note on them are not
-// kept here: `GetProfile` answers them.
+// kept here: `GetProfile` answers them, and an account's own devices are told its own changes in `ProfileChanged` and
+// `NoteChanged`.
 syntax = "proto3";
 
 package chatkord.v1;
@@ -196,11 +197,41 @@ message Profile {
   optional string banner = 3;
   // The asker's own note on this member, read by no one else; absent for none.
   optional string note = 4;
+  // The kept banner's width in pixels, so its aspect is known before it is fetched; zero when there is none.
+  uint32 banner_width = 5;
+  // The kept banner's height in pixels; zero when there is none.
+  uint32 banner_height = 6;
+}
+
+// The asker's own profile changed (`SetBio`, `SetPronouns`, `SetProfileBanner`): all as they are now, as `Profile`
+// holds them; told to every socket of that account and to no one else, whose members ask `GetProfile`.
+message ProfileChanged {
+  option (sent_by) = SERVER;
+  // As `Profile.bio`.
+  optional string bio = 1;
+  // As `Profile.pronouns`.
+  optional string pronouns = 2;
+  // As `Profile.banner`.
+  optional string banner = 3;
+  // As `Profile.banner_width`.
+  uint32 banner_width = 4;
+  // As `Profile.banner_height`.
+  uint32 banner_height = 5;
+}
+
+// The asker's note on a member changed (`SetNote`): told to every socket of the account that set it, the asker's own
+// included, and to no one else.
+message NoteChanged {
+  option (sent_by) = SERVER;
+  // As `Person.user_id`: the member the note is on.
+  string user_id = 1;
+  // As `SetNote.note` was kept; absent for cleared.
+  optional string note = 2;
 }
 
 // Sets or clears the asker's private note on a member, answered `Ok`: 1 to `proto::rules::MAX_NOTE_CHARS` characters
 // once trimmed, new lines allowed, with no control or text-direction character, else `INVALID_REQUEST`. A member who is
-// not one is `NOT_FOUND`. Told to no one.
+// not one is `NOT_FOUND`. Told as `NoteChanged` to the asker's own sockets.
 message SetNote {
   option (sent_by) = CLIENT;
   option (reply) = "Ok";

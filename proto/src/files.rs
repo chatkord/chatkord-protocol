@@ -111,33 +111,48 @@ pub const EMOJI_SIDE: u32 = 128;
 /// A kept emoji is at most this many bytes: more than a 128-pixel RGBA PNG can take.
 pub const EMOJI_STORED_BYTES: u64 = 128 * KIB;
 
-/// A kept profile banner is a PNG of this many pixels wide, made by the server.
-pub const PROFILE_BANNER_WIDTH: u32 = 680;
+/// A kept profile banner is at most this many pixels wide: a larger upload is scaled down to it.
+pub const PROFILE_BANNER_MAX_WIDTH: u32 = 2048;
 
-/// A kept profile banner is a PNG of this many pixels high, made by the server.
-pub const PROFILE_BANNER_HEIGHT: u32 = 240;
+/// A kept profile banner is at most this many pixels high: a larger upload is scaled down to it.
+pub const PROFILE_BANNER_MAX_HEIGHT: u32 = 723;
 
-/// A kept banner is at most this many bytes: more than a 680 by 240 RGBA PNG can take, so a server sending more is not
-/// sending one of ours.
-pub const PROFILE_BANNER_STORED_BYTES: u64 = MIB;
+/// A kept profile banner is at least this many pixels wide: a smaller upload is scaled up to it.
+pub const PROFILE_BANNER_MIN_WIDTH: u32 = 680;
+
+/// A kept profile banner is at least this many pixels high: a smaller upload is scaled up to it.
+pub const PROFILE_BANNER_MIN_HEIGHT: u32 = 240;
+
+/// A kept banner is at most this many bytes: more than a [`PROFILE_BANNER_MAX_WIDTH`] by
+/// [`PROFILE_BANNER_MAX_HEIGHT`] RGBA PNG can take, so a server sending more is not sending one of ours.
+pub const PROFILE_BANNER_STORED_BYTES: u64 = 8 * MIB;
 
 const _: () = assert!(
-    PROFILE_BANNER_STORED_BYTES > PROFILE_BANNER_WIDTH as u64 * PROFILE_BANNER_HEIGHT as u64 * 4 * 5 / 4,
+    PROFILE_BANNER_STORED_BYTES > PROFILE_BANNER_MAX_WIDTH as u64 * PROFILE_BANNER_MAX_HEIGHT as u64 * 4 * 5 / 4,
     "a kept banner's bound holds its pixels uncompressed, with room for a PNG's filter bytes and chunks"
 );
 
-/// A kept server banner is a PNG of this many pixels wide, made by the server.
-pub const SERVER_BANNER_WIDTH: u32 = 960;
+/// A kept server banner is at most this many pixels wide: a larger upload is scaled down to it.
+pub const SERVER_BANNER_MAX_WIDTH: u32 = 2048;
 
-/// A kept server banner is a PNG of this many pixels high, made by the server.
-pub const SERVER_BANNER_HEIGHT: u32 = 540;
+/// A kept server banner is at most this many pixels high: the tallest aspect at the widest size.
+pub const SERVER_BANNER_MAX_HEIGHT: u32 = 1152;
 
-/// A kept server banner is at most this many bytes: more than a 960 by 540 RGBA PNG can take, so a server sending more
-/// is not sending one of ours.
-pub const SERVER_BANNER_STORED_BYTES: u64 = 3 * MIB;
+/// A kept server banner is at least this many pixels wide: a smaller upload is scaled up to it.
+pub const SERVER_BANNER_MIN_WIDTH: u32 = 960;
+
+/// The widest aspect a kept server banner has, width to height: a wider upload is cut to it around its centre.
+pub const SERVER_BANNER_WIDEST: (u32, u32) = (32, 9);
+
+/// The tallest aspect a kept server banner has, width to height: a taller upload is cut to it around its centre.
+pub const SERVER_BANNER_TALLEST: (u32, u32) = (16, 9);
+
+/// A kept server banner is at most this many bytes: more than a [`SERVER_BANNER_MAX_WIDTH`] by
+/// [`SERVER_BANNER_MAX_HEIGHT`] RGBA PNG can take, so a server sending more is not sending one of ours.
+pub const SERVER_BANNER_STORED_BYTES: u64 = 12 * MIB;
 
 const _: () = assert!(
-    SERVER_BANNER_STORED_BYTES > SERVER_BANNER_WIDTH as u64 * SERVER_BANNER_HEIGHT as u64 * 4 * 5 / 4,
+    SERVER_BANNER_STORED_BYTES > SERVER_BANNER_MAX_WIDTH as u64 * SERVER_BANNER_MAX_HEIGHT as u64 * 4 * 5 / 4,
     "a kept server banner's bound holds its pixels uncompressed, with room for a PNG's filter bytes and chunks"
 );
 
@@ -159,10 +174,14 @@ pub enum FileKind {
     /// as a server's picture is.
     ProfilePicture,
     /// A member's own banner: uploaded by any member for itself, seen by every member once it is set; bounded as a
-    /// picture is on intake and made at [`PROFILE_BANNER_WIDTH`] by [`PROFILE_BANNER_HEIGHT`].
+    /// picture is on intake, cut to 17:6 around its centre and kept at its own size within
+    /// [`PROFILE_BANNER_MIN_WIDTH`] by [`PROFILE_BANNER_MIN_HEIGHT`] and [`PROFILE_BANNER_MAX_WIDTH`] by
+    /// [`PROFILE_BANNER_MAX_HEIGHT`].
     ProfileBanner,
     /// The server's banner: uploaded by a holder of `MANAGE_SERVER`, seen by every member once it is set; bounded as a
-    /// picture is on intake and made at [`SERVER_BANNER_WIDTH`] by [`SERVER_BANNER_HEIGHT`].
+    /// picture is on intake, cut around its centre to an aspect from [`SERVER_BANNER_TALLEST`] to
+    /// [`SERVER_BANNER_WIDEST`] and kept at its own size, from [`SERVER_BANNER_MIN_WIDTH`] to
+    /// [`SERVER_BANNER_MAX_WIDTH`] wide.
     ServerBanner,
 }
 
