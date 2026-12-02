@@ -131,6 +131,13 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::SetChannelTopic => Sender::Client,
         Kind::SetRoleShownApart => Sender::Client,
         Kind::SetRoleMentionable => Sender::Client,
+        Kind::SetBio => Sender::Client,
+        Kind::SetPronouns => Sender::Client,
+        Kind::SetProfileBanner => Sender::Client,
+        Kind::SetCustomStatus => Sender::Client,
+        Kind::GetProfile => Sender::Client,
+        Kind::Profile => Sender::Server,
+        Kind::SetNote => Sender::Client,
     }
 }
 
@@ -263,6 +270,13 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::SetChannelTopic => Some(Kind::Ok),
         Kind::SetRoleShownApart => Some(Kind::Ok),
         Kind::SetRoleMentionable => Some(Kind::Ok),
+        Kind::SetBio => Some(Kind::Ok),
+        Kind::SetPronouns => Some(Kind::Ok),
+        Kind::SetProfileBanner => Some(Kind::Ok),
+        Kind::SetCustomStatus => Some(Kind::Ok),
+        Kind::GetProfile => Some(Kind::Profile),
+        Kind::Profile => None,
+        Kind::SetNote => Some(Kind::Ok),
     }
 }
 
@@ -1203,6 +1217,66 @@ impl Ask for crate::chatkord_v1::SetRoleMentionable {
     type Reply = crate::chatkord_v1::Ok;
 }
 
+impl From<crate::chatkord_v1::SetBio> for Body {
+    fn from(op: crate::chatkord_v1::SetBio) -> Self {
+        Body::SetBio(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetBio {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::SetPronouns> for Body {
+    fn from(op: crate::chatkord_v1::SetPronouns) -> Self {
+        Body::SetPronouns(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetPronouns {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::SetProfileBanner> for Body {
+    fn from(op: crate::chatkord_v1::SetProfileBanner) -> Self {
+        Body::SetProfileBanner(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetProfileBanner {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::SetCustomStatus> for Body {
+    fn from(op: crate::chatkord_v1::SetCustomStatus) -> Self {
+        Body::SetCustomStatus(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetCustomStatus {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::GetProfile> for Body {
+    fn from(op: crate::chatkord_v1::GetProfile) -> Self {
+        Body::GetProfile(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::GetProfile {
+    type Reply = crate::chatkord_v1::Profile;
+}
+
+impl From<crate::chatkord_v1::SetNote> for Body {
+    fn from(op: crate::chatkord_v1::SetNote) -> Self {
+        Body::SetNote(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetNote {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
 impl Reply for crate::chatkord_v1::Changes {
     fn of(body: Body) -> Option<Self> {
         if let Body::Changes(op) = body { Some(op) } else { None }
@@ -1320,6 +1394,12 @@ impl Reply for crate::chatkord_v1::PasswordReset {
 impl Reply for crate::chatkord_v1::People {
     fn of(body: Body) -> Option<Self> {
         if let Body::People(op) = body { Some(op) } else { None }
+    }
+}
+
+impl Reply for crate::chatkord_v1::Profile {
+    fn of(body: Body) -> Option<Self> {
+        if let Body::Profile(op) = body { Some(op) } else { None }
     }
 }
 

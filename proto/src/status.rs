@@ -2,8 +2,10 @@
 //! [`shown`] for every member and keeps each account's [`Chosen`]; a window reads the same rule, so its own Do not
 //! disturb and what others are told of it agree.
 
-use crate::chatkord_v1::{Status, StatusChoice};
-use crate::rules::MAX_STATUS_FOR;
+use crate::chatkord_v1::{CustomStatus, Status, StatusChoice};
+use crate::rules::{
+    MAX_CUSTOM_STATUS_FOR, MAX_STATUS_FOR, MAX_STATUS_WORDS_CHARS, Reacted, TextRefused, reaction_shape, text_shape,
+};
 
 /// What an account picks to be shown as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -112,6 +114,106 @@ impl Chosen {
     }
 }
 
+/// What an account says it is up to: words, an emoji, or both, never neither, and when it ends by itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Worded {
+    words: Option<String>,
+    emoji: Option<Reacted>,
+    until: Option<i64>,
+}
+
+/// Why a `SetCustomStatus` was refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WordedRefused {
+    /// Neither words nor an emoji.
+    Empty,
+    /// The words are not a line of the bounds.
+    Words(TextRefused),
+    /// The emoji is out of shape.
+    Emoji,
+    /// An end at or before now.
+    EndPassed,
+    /// An end past [`MAX_CUSTOM_STATUS_FOR`] from now.
+    EndTooFar,
+}
+
+impl std::fmt::Display for WordedRefused {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Empty => formatter.write_str("the custom status has neither words nor an emoji"),
+            Self::Words(refused) => write!(formatter, "the custom status's words are refused: {refused}"),
+            Self::Emoji => formatter.write_str("the custom status's emoji is out of shape"),
+            Self::EndPassed => formatter.write_str("the custom status ends before now"),
+            Self::EndTooFar => formatter.write_str("the custom status ends past the longest one lasts"),
+        }
+    }
+}
+
+impl std::error::Error for WordedRefused {}
+
+impl Worded {
+    /// The custom status `status` asks for at `now` (seconds since the Unix epoch): refused when it holds neither
+    /// words nor an emoji, either is out of shape, or it ends at or before `now` or past [`MAX_CUSTOM_STATUS_FOR`]
+    /// after it.
+    pub fn read(status: &CustomStatus, now: i64) -> Result<Self, WordedRefused> {
+        if status.words.is_none() && status.emoji.is_none() {
+            return Err(WordedRefused::Empty);
+        }
+        let words = status
+            .words
+            .as_deref()
+            .map(|words| text_shape(words, MAX_STATUS_WORDS_CHARS).map(str::to_string))
+            .transpose()
+            .map_err(WordedRefused::Words)?;
+        let emoji =
+            status.emoji.as_ref().map(|key| reaction_shape(Some(key))).transpose().map_err(|_| WordedRefused::Emoji)?;
+        if let Some(end) = status.until {
+            if end <= now {
+                return Err(WordedRefused::EndPassed);
+            }
+            if end > now.saturating_add(MAX_CUSTOM_STATUS_FOR) {
+                return Err(WordedRefused::EndTooFar);
+            }
+        }
+        Ok(Self { words, emoji, until: status.until })
+    }
+
+    /// A status kept as `words`, `emoji` and `until`, already read once: none when it holds neither words nor an emoji.
+    pub fn kept(words: Option<String>, emoji: Option<Reacted>, until: Option<i64>) -> Option<Self> {
+        (words.is_some() || emoji.is_some()).then_some(Self { words, emoji, until })
+    }
+
+    /// One trimmed line of at most [`MAX_STATUS_WORDS_CHARS`] characters.
+    pub fn words(&self) -> Option<&str> {
+        self.words.as_deref()
+    }
+
+    /// The emoji, proved in shape; whether a custom one exists is the server's store's to say.
+    pub const fn emoji(&self) -> Option<&Reacted> {
+        self.emoji.as_ref()
+    }
+
+    /// When it ends and is gone, in seconds since the Unix epoch; none, until changed.
+    pub const fn until(&self) -> Option<i64> {
+        self.until
+    }
+
+    /// The status with its emoji taken away: none when that leaves no words.
+    pub fn without_emoji(self) -> Option<Self> {
+        Self::kept(self.words, None, self.until)
+    }
+
+    /// Its end has come by `now`.
+    pub const fn lapsed(&self, now: i64) -> bool {
+        matches!(self.until, Some(end) if end <= now)
+    }
+
+    /// The status as the wire names it.
+    pub fn to_wire(&self) -> CustomStatus {
+        CustomStatus { words: self.words.clone(), emoji: self.emoji.as_ref().map(Reacted::wire), until: self.until }
+    }
+}
+
 /// How a member is shown to every other member.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shown {
@@ -204,6 +306,49 @@ mod tests {
             Chosen::read(StatusChoice::Invisible, None, NOW),
             Ok(Chosen { choice: Choice::Invisible, until: None })
         );
+    }
+
+    fn said(words: Option<&str>, emoji: Option<&str>, until: Option<i64>) -> CustomStatus {
+        use crate::chatkord_v1::{ReactionKey, reaction_key};
+        CustomStatus {
+            words: words.map(str::to_string),
+            emoji: emoji.map(|text| ReactionKey { emoji: Some(reaction_key::Emoji::Unicode(text.to_string())) }),
+            until,
+        }
+    }
+
+    #[test]
+    fn a_custom_status_is_words_or_an_emoji_within_its_bounds_and_end() {
+        let far = NOW + MAX_CUSTOM_STATUS_FOR;
+        let read = Worded::read(&said(Some("  Out walking "), Some("\u{1F6B6}"), Some(far)), NOW).expect("accepted");
+        assert_eq!(read.words.as_deref(), Some("Out walking"));
+        assert_eq!(read.emoji, Some(Reacted::Unicode("\u{1F6B6}".to_string())));
+        assert_eq!(read.until, Some(far), "the longest end is kept");
+        assert_eq!(read.to_wire(), said(Some("Out walking"), Some("\u{1F6B6}"), Some(far)));
+        assert!(Worded::read(&said(None, Some("\u{1F6B6}"), None), NOW).is_ok());
+        assert!(Worded::read(&said(Some("Busy"), None, None), NOW).is_ok());
+        assert_eq!(Worded::read(&said(None, None, None), NOW), Err(WordedRefused::Empty));
+        assert_eq!(Worded::read(&said(None, None, Some(far)), NOW), Err(WordedRefused::Empty));
+        assert_eq!(Worded::read(&said(Some(" \t"), None, None), NOW), Err(WordedRefused::Words(TextRefused::Empty)));
+        assert_eq!(
+            Worded::read(&said(Some("a\nb"), None, None), NOW),
+            Err(WordedRefused::Words(TextRefused::ControlCharacter))
+        );
+        assert_eq!(
+            Worded::read(&said(Some(&"a".repeat(MAX_STATUS_WORDS_CHARS + 1)), None, None), NOW),
+            Err(WordedRefused::Words(TextRefused::TooLong))
+        );
+        assert_eq!(Worded::read(&said(None, Some("not an emoji"), None), NOW), Err(WordedRefused::Emoji));
+        assert_eq!(Worded::read(&said(Some("a"), None, Some(NOW)), NOW), Err(WordedRefused::EndPassed));
+        assert_eq!(Worded::read(&said(Some("a"), None, Some(far + 1)), NOW), Err(WordedRefused::EndTooFar));
+    }
+
+    #[test]
+    fn a_custom_status_lapses_at_its_end() {
+        let timed = Worded::read(&said(Some("a"), None, Some(NOW + 60)), NOW).expect("accepted");
+        assert!(!timed.lapsed(NOW + 59));
+        assert!(timed.lapsed(NOW + 60));
+        assert!(!Worded::read(&said(Some("a"), None, None), NOW).expect("accepted").lapsed(i64::MAX));
     }
 
     #[test]

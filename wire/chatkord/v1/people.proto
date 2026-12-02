@@ -2,11 +2,13 @@
 // signed in) and the roles they hold, never a handle. The chat view names an author by it, the members list and a
 // person's popover show it; kept current by `PersonArrived`, `PersonLeft`, `MemberRenamed`, `MemberRecoloured`,
 // `MemberPictured` and `MemberRolesChanged`, each told to every signed-in session in the store's order, and by
-// `PresenceChanged`, told out of that order.
+// `PresenceChanged`, told out of that order. A member's bio, pronouns, banner and the asker's note on them are not
+// kept here: `GetProfile` answers them.
 syntax = "proto3";
 
 package chatkord.v1;
 
+import "chatkord/v1/chat.proto";
 import "chatkord/v1/options.proto";
 
 // Lists the server's members by id after `after`, at most 500 a page and fewer where they would pass half a frame. Any signed-in member may ask: being one is what it
@@ -34,6 +36,22 @@ message Person {
   Status status = 5;
   // The picture they chose, a file's id, 32 lower-case hex digits; absent for none.
   optional string picture = 6;
+  // Their custom status as the presence snapshot `People.presence` names it; absent while they are shown
+  // `STATUS_OFFLINE` (signed in nowhere or invisible) or have none.
+  optional CustomStatus custom_status = 7;
+}
+
+// What an account says it is up to beside how it is shown: words, an emoji, or both, kept for the account until it
+// changes, its end passes or it is cleared.
+message CustomStatus {
+  // 1 to `proto::rules::MAX_STATUS_WORDS_CHARS` characters once trimmed, on one line, with no control or
+  // text-direction character, else `INVALID_REQUEST`.
+  optional string words = 1;
+  // An emoji as a reaction names one: Unicode, or one of this server's custom emoji (`NOT_FOUND` if it holds none such).
+  optional ReactionKey emoji = 2;
+  // When it ends, in seconds since the Unix epoch by the server's clock; absent until it is changed. After now and
+  // within `proto::rules::MAX_CUSTOM_STATUS_FOR`, else `INVALID_REQUEST`.
+  optional int64 until = 3;
 }
 
 // How a member is shown to every other member: never more than this, no time they were last seen or idle since.
@@ -80,6 +98,18 @@ message SetStatus {
   optional int64 until = 2;
 }
 
+// Sets or clears the asker's custom status, answered `Ok`; kept by the server across restarts. At least one of its
+// words and emoji must be present, else `INVALID_REQUEST`. The account's sockets are told `StatusChosen` and every
+// other member the change at the next presence tick, only while the account is shown other than `STATUS_OFFLINE`.
+// Paced with `SetStatus` (`proto::rules::MAX_STATUS_CHANGES_PER_MINUTE` a minute together). No grant word: it acts
+// only on the asker's own account.
+message SetCustomStatus {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // Absent clears it.
+  optional CustomStatus status = 1;
+}
+
 // The account's own choice, told to its sockets alone: when one signs in, when the choice changes, and when its end
 // passes.
 message StatusChosen {
@@ -87,6 +117,8 @@ message StatusChosen {
   StatusChoice choice = 1;
   // As `SetStatus.until`.
   optional int64 until = 2;
+  // The account's own custom status, told even while it is invisible; absent for none.
+  optional CustomStatus custom = 3;
 }
 
 // The answer to `ListPeople`: one page, by id.
@@ -122,15 +154,15 @@ message MemberRolesChanged {
   repeated string role_ids = 2;
 }
 
-// Who changed how they are shown since the snapshot before, signing in on a first device or out of a last one
-// included: the server's fact from its signed-in sockets and each account's choice, told to every signed-in session
-// at most once a tick (5 s), out of the store's order (no cursor); a tick's changes too many for a frame come as
-// several of one generation. A member came and gone within a tick is in none.
+// Who changed how they are shown or their custom status since the snapshot before, signing in on a first device or
+// out of a last one included: the server's fact from its signed-in sockets and each account's choice, told to every
+// signed-in session at most once a tick (5 s), out of the store's order (no cursor); a tick's changes too many for a
+// frame come as several of one generation. A member came and gone within a tick is in none.
 message PresenceChanged {
   // The snapshot's generation, rising by one a tick that changed anything, from 1 at the server's start.
   uint64 generation = 1;
-  // Each member whose shown status changed since the snapshot before, whatever between: `STATUS_OFFLINE` for one
-  // signed out of every device or gone invisible, another status for one signed in.
+  // Each member whose shown status or custom status changed since the snapshot before, whatever between:
+  // `STATUS_OFFLINE` for one signed out of every device or gone invisible, another status for one signed in.
   repeated Shown shown = 2;
 }
 
@@ -140,4 +172,40 @@ message Shown {
   string user_id = 1;
   // Never `STATUS_UNSPECIFIED`.
   Status status = 2;
+  // As `Person.custom_status`.
+  optional CustomStatus custom_status = 3;
+}
+
+// Asks for a member's profile: what `Person` leaves out. Any member may ask about any member; one who is not a member
+// is `NOT_FOUND`.
+message GetProfile {
+  option (sent_by) = CLIENT;
+  option (reply) = "Profile";
+  // As `Person.user_id`.
+  string user_id = 1;
+}
+
+// A member's profile, as the asker may read it.
+message Profile {
+  option (sent_by) = SERVER;
+  // As `SetBio.bio`; absent for none.
+  optional string bio = 1;
+  // As `SetPronouns.pronouns`; absent for none.
+  optional string pronouns = 2;
+  // A file's id, as `SetProfileBanner.banner`; absent for none.
+  optional string banner = 3;
+  // The asker's own note on this member, read by no one else; absent for none.
+  optional string note = 4;
+}
+
+// Sets or clears the asker's private note on a member, answered `Ok`: 1 to `proto::rules::MAX_NOTE_CHARS` characters
+// once trimmed, new lines allowed, with no control or text-direction character, else `INVALID_REQUEST`. A member who is
+// not one is `NOT_FOUND`. Told to no one.
+message SetNote {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // As `Person.user_id`.
+  string user_id = 1;
+  // Kept trimmed of the whitespace around it; absent clears it.
+  optional string note = 2;
 }

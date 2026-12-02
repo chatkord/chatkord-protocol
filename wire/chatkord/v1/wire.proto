@@ -168,6 +168,13 @@ message WireMessage {
     SetChannelTopic set_channel_topic = 126;
     SetRoleShownApart set_role_shown_apart = 127;
     SetRoleMentionable set_role_mentionable = 128;
+    SetBio set_bio = 129;
+    SetPronouns set_pronouns = 130;
+    SetProfileBanner set_profile_banner = 131;
+    SetCustomStatus set_custom_status = 132;
+    GetProfile get_profile = 133;
+    Profile profile = 134;
+    SetNote set_note = 135;
   }
 }
 

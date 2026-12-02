@@ -141,6 +141,16 @@ pub enum TextRefused {
     TooLong,
 }
 
+impl std::fmt::Display for TextRefused {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::Empty => "nothing but white space",
+            Self::ControlCharacter => "a control or text-direction character",
+            Self::TooLong => "longer than its bound",
+        })
+    }
+}
+
 /// Characters that reorder the text around them, so a name holding one can read as another name (the CVE-2021-42574
 /// set): every one Unicode category Cf, which `char::is_control` (category Cc) does not cover.
 pub const DIRECTION_CONTROLS: [char; 12] = [
@@ -156,10 +166,25 @@ pub fn text_shape(text: &str, max: usize) -> Result<&str, TextRefused> {
 /// The most characters a channel's topic holds; a longer one is refused, never cut.
 pub const MAX_TOPIC_CHARS: usize = 1024;
 
-/// A channel's topic, trimmed: shaped as a name others read, but it may run over lines, each broken by `'\n'` alone,
-/// and holds at most [`MAX_TOPIC_CHARS`] characters.
-pub fn topic_shape(text: &str) -> Result<&str, TextRefused> {
-    shaped(text, MAX_TOPIC_CHARS, |character| character == '\n')
+/// The most characters a member's bio holds; a longer one is refused, never cut.
+pub const MAX_BIO_CHARS: usize = 320;
+
+/// The most characters a member's pronouns hold; longer ones are refused, never cut.
+pub const MAX_PRONOUNS_CHARS: usize = 40;
+
+/// The most characters a custom status's words hold; longer ones are refused, never cut.
+pub const MAX_STATUS_WORDS_CHARS: usize = 128;
+
+/// The most characters a private note on a member holds; a longer one is refused, never cut.
+pub const MAX_NOTE_CHARS: usize = 256;
+
+/// The longest a timed custom status lasts, in seconds from when it is set.
+pub const MAX_CUSTOM_STATUS_FOR: i64 = 3 * 24 * 60 * 60;
+
+/// Text over lines, trimmed: shaped as a name others read, but it may run over lines, each broken by `'\n'` alone,
+/// and holds at most `max` characters.
+pub fn lines_shape(text: &str, max: usize) -> Result<&str, TextRefused> {
+    shaped(text, max, |character| character == '\n')
 }
 
 /// `text` trimmed, refused when empty, holding a control or text-direction character other than one `passes`, or
@@ -831,13 +856,30 @@ mod tests {
 
     #[test]
     fn a_topic_is_trimmed_bounded_and_may_break_lines_with_a_newline_alone() {
-        assert_eq!(topic_shape("\n  Rules first.\nThen talk. \n"), Ok("Rules first.\nThen talk."));
-        assert_eq!(topic_shape(" \n\t"), Err(TextRefused::Empty));
-        assert_eq!(topic_shape("a\r\nb"), Err(TextRefused::ControlCharacter));
-        assert_eq!(topic_shape("a\tb"), Err(TextRefused::ControlCharacter));
-        assert_eq!(topic_shape("a\u{202E}b"), Err(TextRefused::ControlCharacter));
-        assert_eq!(topic_shape(&"é".repeat(MAX_TOPIC_CHARS)).map(str::len), Ok(2 * MAX_TOPIC_CHARS));
-        assert_eq!(topic_shape(&"é".repeat(MAX_TOPIC_CHARS + 1)), Err(TextRefused::TooLong));
+        assert_eq!(lines_shape("\n  Rules first.\nThen talk. \n", MAX_TOPIC_CHARS), Ok("Rules first.\nThen talk."));
+        assert_eq!(lines_shape(" \n\t", MAX_TOPIC_CHARS), Err(TextRefused::Empty));
+        assert_eq!(lines_shape("a\r\nb", MAX_TOPIC_CHARS), Err(TextRefused::ControlCharacter));
+        assert_eq!(lines_shape("a\tb", MAX_TOPIC_CHARS), Err(TextRefused::ControlCharacter));
+        assert_eq!(lines_shape("a\u{202E}b", MAX_TOPIC_CHARS), Err(TextRefused::ControlCharacter));
+        assert_eq!(lines_shape(&"é".repeat(MAX_TOPIC_CHARS), MAX_TOPIC_CHARS).map(str::len), Ok(2 * MAX_TOPIC_CHARS));
+        assert_eq!(lines_shape(&"é".repeat(MAX_TOPIC_CHARS + 1), MAX_TOPIC_CHARS), Err(TextRefused::TooLong));
+    }
+
+    #[test]
+    fn a_bio_a_note_pronouns_and_status_words_are_bounded_each_by_its_shape() {
+        let limits = [
+            (MAX_BIO_CHARS, true),
+            (MAX_NOTE_CHARS, true),
+            (MAX_PRONOUNS_CHARS, false),
+            (MAX_STATUS_WORDS_CHARS, false),
+        ];
+        for (max, lines) in limits {
+            let shape = |text: &str| {
+                if lines { lines_shape(text, max).map(str::len) } else { text_shape(text, max).map(str::len) }
+            };
+            assert_eq!(shape(&"é".repeat(max)), Ok(2 * max));
+            assert_eq!(shape(&"é".repeat(max + 1)), Err(TextRefused::TooLong));
+        }
     }
 
     #[test]

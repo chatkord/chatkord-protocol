@@ -379,6 +379,36 @@ message SetProfilePicture {
   optional string picture = 1;
 }
 
+// Sets the signed-in account's bio, and no other's, or with none clears it. 1 to `proto::rules::MAX_BIO_CHARS`
+// characters once trimmed, new lines allowed, with no control or text-direction character, else `INVALID_REQUEST`.
+// Told to no one: another member reads it with `GetProfile`.
+message SetBio {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // Kept trimmed of the whitespace around it.
+  optional string bio = 1;
+}
+
+// Sets the signed-in account's pronouns, and no other's, or with none clears them. 1 to
+// `proto::rules::MAX_PRONOUNS_CHARS` characters once trimmed, on one line, with no control or text-direction
+// character, else `INVALID_REQUEST`. Told to no one: another member reads them with `GetProfile`.
+message SetPronouns {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // Kept trimmed of the whitespace around it.
+  optional string pronouns = 1;
+}
+
+// Makes a file of the signed-in account's own (its upload, `POST /v1/files?kind=profile-banner`) the banner above its
+// profile, and no other account's, or with none clears it. Told to no one: another member reads it with `GetProfile`.
+message SetProfileBanner {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // A file's id, 32 lower-case hex digits, else `INVALID_REQUEST`; a file of another kind, unknown, or not the
+  // asker's own upload is `NOT_FOUND`.
+  optional string banner = 1;
+}
+
 
 // Makes a role, gated by `MANAGE_ROLES`: holding no word, with no holder, just above the default role. A name that
 // cannot be one is `INVALID_REQUEST`, and so is a server's 251st role. Answered with every role after it, and every

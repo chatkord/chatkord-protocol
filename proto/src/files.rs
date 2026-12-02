@@ -111,6 +111,21 @@ pub const EMOJI_SIDE: u32 = 128;
 /// A kept emoji is at most this many bytes: more than a 128-pixel RGBA PNG can take.
 pub const EMOJI_STORED_BYTES: u64 = 128 * KIB;
 
+/// A kept profile banner is a PNG of this many pixels wide, made by the server.
+pub const BANNER_WIDTH: u32 = 680;
+
+/// A kept profile banner is a PNG of this many pixels high, made by the server.
+pub const BANNER_HEIGHT: u32 = 240;
+
+/// A kept banner is at most this many bytes: more than a 680 by 240 RGBA PNG can take, so a server sending more is not
+/// sending one of ours.
+pub const BANNER_STORED_BYTES: u64 = MIB;
+
+const _: () = assert!(
+    BANNER_STORED_BYTES > BANNER_WIDTH as u64 * BANNER_HEIGHT as u64 * 4 * 5 / 4,
+    "a kept banner's bound holds its pixels uncompressed, with room for a PNG's filter bytes and chunks"
+);
+
 /// What a file is for, which decides its bounds, its intake and who may upload and see it. The store's
 /// `file_kinds` holds the same words, written from [`FileKind::ALL`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -128,12 +143,21 @@ pub enum FileKind {
     /// A member's own picture: uploaded by any member for itself, seen by every member once it is set; bounded and made
     /// as a server's picture is.
     ProfilePicture,
+    /// A member's own banner: uploaded by any member for itself, seen by every member once it is set; bounded as a
+    /// picture is on intake and made at [`BANNER_WIDTH`] by [`BANNER_HEIGHT`].
+    ProfileBanner,
 }
 
 impl FileKind {
     /// Every kind, in a fixed order.
-    pub const ALL: [FileKind; 5] =
-        [FileKind::ServerPicture, FileKind::Attachment, FileKind::Thumbnail, FileKind::Emoji, FileKind::ProfilePicture];
+    pub const ALL: [FileKind; 6] = [
+        FileKind::ServerPicture,
+        FileKind::Attachment,
+        FileKind::Thumbnail,
+        FileKind::Emoji,
+        FileKind::ProfilePicture,
+        FileKind::ProfileBanner,
+    ];
 
     /// The kind's word, as the store keeps it and an upload names it.
     pub const fn word(self) -> &'static str {
@@ -143,6 +167,7 @@ impl FileKind {
             FileKind::Thumbnail => "thumbnail",
             FileKind::Emoji => "emoji",
             FileKind::ProfilePicture => "profile-picture",
+            FileKind::ProfileBanner => "profile-banner",
         }
     }
 
@@ -160,7 +185,7 @@ impl FileKind {
     /// server takes: each server's own is its operator's setting.
     pub const fn upload_bytes(self) -> u64 {
         match self {
-            FileKind::ServerPicture | FileKind::ProfilePicture => PICTURE_UPLOAD_BYTES,
+            FileKind::ServerPicture | FileKind::ProfilePicture | FileKind::ProfileBanner => PICTURE_UPLOAD_BYTES,
             FileKind::Attachment => ATTACHMENT_MOST_BYTES,
             FileKind::Thumbnail => 0,
             FileKind::Emoji => EMOJI_UPLOAD_BYTES,
@@ -171,6 +196,7 @@ impl FileKind {
     pub const fn stored_bytes(self) -> u64 {
         match self {
             FileKind::ServerPicture | FileKind::ProfilePicture => PICTURE_STORED_BYTES,
+            FileKind::ProfileBanner => BANNER_STORED_BYTES,
             FileKind::Attachment => ATTACHMENT_MOST_BYTES,
             FileKind::Thumbnail => THUMBNAIL_STORED_BYTES,
             FileKind::Emoji => EMOJI_STORED_BYTES,
