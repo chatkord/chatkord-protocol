@@ -4,8 +4,8 @@
 // change, so a client that keeps the higher of two copies never keeps a stale one. Sending, editing and deleting one's
 // own needs `SEND_MESSAGE`; deleting another's, `MANAGE_MESSAGES`; reading a page, the changes or the pins,
 // `CHANNEL_READ`, and so is reading who reacted with an emoji; reacting, `ADD_REACTIONS`; attaching files,
-// `ATTACH_FILES`; pinning, `PIN_MESSAGES`; a span naming `@everyone`, `@here` or a role not `RoleEntry.mentionable`,
-// `MENTION_EVERYONE`. A body's formatting is the markdown kept in its text; spans name only what needs an id, and
+// `ATTACH_FILES`; pinning, `PIN_MESSAGES`; a span naming `@everyone`, `@here` or a role not `RoleEntry.mentionable`
+// mentions only under `MENTION_EVERYONE`, and without it is sent inert: kept in the body, mentioning no one. A body's formatting is the markdown kept in its text; spans name only what needs an id, and
 // links. A thread asks the words of the channel its root is in; a conversation gives its members `CHANNEL_READ`,
 // `SEND_MESSAGE`, `ATTACH_FILES` and `ADD_REACTIONS` and no other word, whatever their roles hold, and no one else
 // reads it: a member of the server who is not one of its members is told `NOT_FOUND`. A conversation whose other
@@ -143,7 +143,8 @@ message Span {
   oneof kind {
     // A member, by `Person.user_id`.
     string user_id = 3;
-    // A role, by `RoleEntry.role_id`: one `RoleEntry.mentionable`, else only under `MENTION_EVERYONE`.
+    // A role, by `RoleEntry.role_id`: one `RoleEntry.mentionable` mentions its holders, another only under
+    // `MENTION_EVERYONE` and is inert without it.
     string role_id = 4;
     // Every member who may read the timeline.
     Everyone everyone = 5;
@@ -241,8 +242,8 @@ message SendMessage {
   string body = 2;
   // 16 bytes the client draws for this send, unique for the account for a day; any other length is `INVALID_REQUEST`.
   bytes nonce = 3;
-  // What the body names, as `Span` says; out of shape, or naming what the sender may not name, is `INVALID_REQUEST`,
-  // and `@everyone`, `@here` or a role not `RoleEntry.mentionable` without `MENTION_EVERYONE` is `NOT_AUTHORIZED`.
+  // What the body names, as `Span` says; out of shape, or naming what the sender may not name, is `INVALID_REQUEST`;
+  // `@everyone`, `@here` or a role not `RoleEntry.mentionable` without `MENTION_EVERYONE` is kept and mentions no one.
   repeated Span spans = 4 [(most) = 200];
   reserved 5;
   // The message this answers, in the same timeline, else `INVALID_REQUEST`; absent for none.
@@ -274,8 +275,8 @@ message EditMessage {
   string message_id = 1;
   // As `SendMessage.body`, empty only for a message that carries files.
   string body = 2;
-  // As `SendMessage.spans`, replacing the message's; a mention the message already names stays allowed, as it was
-  // when written, so only one the edit adds is asked for its word.
+  // As `SendMessage.spans`, replacing the message's, every mention asked again for the editor's words now: one they
+  // may no longer make stays in the body and mentions no one.
   repeated Span spans = 3 [(most) = 200];
   // The message's preview after the edit, replacing the one it had: absent drops it, and the file it held is
   // released. One whose link the new body no longer holds is `INVALID_REQUEST`, as `SendMessage.preview` says.
@@ -597,8 +598,9 @@ message Search {
   // The matches after the last page's last, in that order; absent for the newest.
   optional SearchBefore before = 3;
   // Only messages sent by one of these accounts, as `MemberSummary.user_id` names them, at most 100
-  // (`proto::rules::MAX_SEARCH_AUTHORS`); none for anyone; any well-formed id is taken, a member or not, so the
-  // messages of one who left are still found; more is `INVALID_REQUEST`; a webhook's message is found by no author.
+  // (`proto::rules::MAX_SEARCH_AUTHORS`); none for anyone; any well-formed id is taken, a member or not; one whose
+  // account is gone finds nothing, as leaving deletes the account's link to what it wrote; more is `INVALID_REQUEST`;
+  // a webhook's message is found by no author.
   repeated string author_ids = 4 [(most) = 100];
   // Only messages that hold every one of these, at most 3; one named twice counts once.
   repeated Has has = 5;
