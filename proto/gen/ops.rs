@@ -129,6 +129,8 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::SetStatus => Sender::Client,
         Kind::SetProfilePicture => Sender::Client,
         Kind::SetChannelTopic => Sender::Client,
+        Kind::SetRoleShownApart => Sender::Client,
+        Kind::SetRoleMentionable => Sender::Client,
     }
 }
 
@@ -259,6 +261,8 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::SetStatus => Some(Kind::Ok),
         Kind::SetProfilePicture => Some(Kind::Ok),
         Kind::SetChannelTopic => Some(Kind::Ok),
+        Kind::SetRoleShownApart => Some(Kind::Ok),
+        Kind::SetRoleMentionable => Some(Kind::Ok),
     }
 }
 
@@ -1176,6 +1180,26 @@ impl From<crate::chatkord_v1::SetChannelTopic> for Body {
 }
 
 impl Ask for crate::chatkord_v1::SetChannelTopic {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::SetRoleShownApart> for Body {
+    fn from(op: crate::chatkord_v1::SetRoleShownApart) -> Self {
+        Body::SetRoleShownApart(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetRoleShownApart {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::SetRoleMentionable> for Body {
+    fn from(op: crate::chatkord_v1::SetRoleMentionable) -> Self {
+        Body::SetRoleMentionable(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetRoleMentionable {
     type Reply = crate::chatkord_v1::Ok;
 }
 

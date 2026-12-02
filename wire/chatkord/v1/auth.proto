@@ -273,6 +273,11 @@ message RoleEntry {
   optional string colour = 6;
   // The grant words it gives its holders, each once, in a fixed order; a client passes over a word it does not know.
   repeated string grants = 7;
+  // Its holders are grouped under it in the members list, each under the highest such role they hold; never the
+  // default role.
+  bool shown_apart = 8;
+  // Any member may mention it, not only who holds `MENTION_EVERYONE` there; never the default role.
+  bool mentionable = 9;
 }
 
 // The answer to `ListRoles`.
@@ -443,6 +448,28 @@ message SetRoleWord {
   string word = 2;
   // True gives the word, false takes it.
   bool held = 3;
+}
+
+// Shows a role's holders apart in the members list (`shown_apart`) or among the rest. The default role is
+// `INVALID_REQUEST`. Answered `Ok`, also when nothing changed.
+message SetRoleShownApart {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // As `RoleEntry` names it.
+  string role_id = 1;
+  // True shows its holders apart, false among the rest.
+  bool shown_apart = 2;
+}
+
+// Lets any member mention a role (`mentionable`), or only who holds `MENTION_EVERYONE` where it is mentioned. The
+// default role is `INVALID_REQUEST`. Answered `Ok`, also when nothing changed.
+message SetRoleMentionable {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // As `RoleEntry` names it.
+  string role_id = 1;
+  // True lets any member mention it.
+  bool mentionable = 2;
 }
 
 // Bans a member (`banned`) or unbans them, gated by `MANAGE_MEMBERS` and proved by the asker's current password (a

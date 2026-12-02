@@ -1,18 +1,18 @@
 // Messages in a timeline: one stream of messages, which a channel of either kind owns (`ChannelSummary.timeline_id`), a
-// conversation (`Conversation.timeline_id`) or a thread of a channel's message (`ThreadSummary.timeline_id`).
-// A timeline's revision rises with every change to a message of it, and a message carries the revision of its last
+// conversation (`Conversation.timeline_id`) or a thread of a channel's message (`ThreadSummary.timeline_id`). A
+// timeline's revision rises with every change to a message of it, and a message carries the revision of its last
 // change, so a client that keeps the higher of two copies never keeps a stale one. Sending, editing and deleting one's
 // own needs `SEND_MESSAGE`; deleting another's, `MANAGE_MESSAGES`; reading a page, the changes or the pins,
 // `CHANNEL_READ`; reacting, `ADD_REACTIONS`; attaching files, `ATTACH_FILES`; pinning, `PIN_MESSAGES`; a span naming
-// `@everyone`, `@here` or a role, `MENTION_EVERYONE`. A body's formatting is the markdown kept in its text; spans name
-// only what needs an id, and links. A thread asks the words of the channel its root is in; a conversation gives its
-// members `CHANNEL_READ`, `SEND_MESSAGE`, `ATTACH_FILES` and `ADD_REACTIONS` and no other word, whatever their roles
-// hold, and no one else reads it: a member of the server who is not one of its members is told `NOT_FOUND`. A
-// conversation whose other member is gone (left or banned) stays readable and takes no `SEND_MESSAGE`,
-// `ATTACH_FILES` or `ADD_REACTIONS`: sending is `NOT_AUTHORIZED`. A conversation holds no pin, and a span in it names
-// only a member, an emoji, a link or a channel the sender sees
-// (`INVALID_REQUEST` otherwise); a reader who cannot see that channel reads the mark's text alone. A message may carry one link preview, which its
-// sender's client made from the page its link names and the server only keeps and relays (`LinkPreview`).
+// `@everyone`, `@here` or a role not `RoleEntry.mentionable`, `MENTION_EVERYONE`. A body's formatting is the markdown
+// kept in its text; spans name only what needs an id, and links. A thread asks the words of the channel its root is in;
+// a conversation gives its members `CHANNEL_READ`, `SEND_MESSAGE`, `ATTACH_FILES` and `ADD_REACTIONS` and no other
+// word, whatever their roles hold, and no one else reads it: a member of the server who is not one of its members is
+// told `NOT_FOUND`. A conversation whose other member is gone (left or banned) stays readable and takes no
+// `SEND_MESSAGE`, `ATTACH_FILES` or `ADD_REACTIONS`: sending is `NOT_AUTHORIZED`. A conversation holds no pin, and a
+// span in it names only a member, an emoji, a link or a channel the sender sees (`INVALID_REQUEST` otherwise); a reader
+// who cannot see that channel reads the mark's text alone. A message may carry one link preview, which its sender's
+// client made from the page its link names and the server only keeps and relays (`LinkPreview`).
 syntax = "proto3";
 
 package chatkord.v1;
@@ -138,7 +138,7 @@ message Span {
   oneof kind {
     // A member, by `Person.user_id`.
     string user_id = 3;
-    // A role, by `RoleEntry.role_id`.
+    // A role, by `RoleEntry.role_id`: one `RoleEntry.mentionable`, else only under `MENTION_EVERYONE`.
     string role_id = 4;
     // Every member who may read the timeline.
     Everyone everyone = 5;
@@ -221,7 +221,7 @@ message SendMessage {
   // 16 bytes the client draws for this send, unique for the account for a day; any other length is `INVALID_REQUEST`.
   bytes nonce = 3;
   // What the body names, as `Span` says; out of shape, or naming what the sender may not name, is `INVALID_REQUEST`,
-  // and `@everyone`, `@here` or a role without `MENTION_EVERYONE` is `NOT_AUTHORIZED`.
+  // and `@everyone`, `@here` or a role not `RoleEntry.mentionable` without `MENTION_EVERYONE` is `NOT_AUTHORIZED`.
   repeated Span spans = 4 [(most) = 200];
   // Files the sender uploaded and has not sent, each a 16-byte id back to back, at most 10, each once, under
   // `ATTACH_FILES`; another length, a file of another kind, another's, sent already or missing is `INVALID_REQUEST`.
@@ -249,7 +249,8 @@ message EditMessage {
   string message_id = 1;
   // As `SendMessage.body`.
   string body = 2;
-  // As `SendMessage.spans`, replacing the message's.
+  // As `SendMessage.spans`, replacing the message's; a mention the message already names stays allowed, as it was
+  // when written, so only one the edit adds is asked for its word.
   repeated Span spans = 3 [(most) = 200];
   // The message's preview after the edit, replacing the one it had: absent drops it, and the file it held is
   // released. One whose link the new body no longer holds is `INVALID_REQUEST`, as `SendMessage.preview` says.

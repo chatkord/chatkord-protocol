@@ -166,6 +166,8 @@ message WireMessage {
     SetStatus set_status = 124;
     SetProfilePicture set_profile_picture = 125;
     SetChannelTopic set_channel_topic = 126;
+    SetRoleShownApart set_role_shown_apart = 127;
+    SetRoleMentionable set_role_mentionable = 128;
   }
 }
 
