@@ -67,6 +67,7 @@ message Event {
     DeviceInUse device_in_use = 41;
     StatusChosen status_chosen = 42;
     MemberPictured member_pictured = 43;
+    ChannelTopicChanged channel_topic_changed = 44;
   }
 }
 
@@ -317,6 +318,16 @@ message ChannelAccessChanged {
   string channel_id = 1;
   // As `ChannelSummary.private`, now.
   bool private = 2;
+  // The list's version with it (`ChannelsSummary.version`).
+  uint64 version = 3;
+}
+
+// A channel's topic was set or cleared; told to each session that may see it.
+message ChannelTopicChanged {
+  // The channel, by its id.
+  string channel_id = 1;
+  // As `ChannelSummary.topic`, now: absent once cleared.
+  optional string topic = 2;
   // The list's version with it (`ChannelsSummary.version`).
   uint64 version = 3;
 }

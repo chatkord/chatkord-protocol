@@ -1,8 +1,9 @@
 // Channels. One install is one server: there is no op to create, join or leave
 // a server, because signing in is joining it. A channel is text or voice, and always in a category;
-// a member holding `MANAGE_CHANNEL` makes, renames, moves and deletes channels and categories, and each session that
-// may see a channel is told each change of it by itself (`ChannelAdded`, `ChannelRenamed`, `ChannelMoved`,
-// `ChannelRemoved`), and every session each change of a category, each with the list's version after it.
+// a member holding `MANAGE_CHANNEL` makes, renames, moves and deletes channels and categories and sets a channel's
+// topic, and each session that may see a channel is told each change of it by itself (`ChannelAdded`,
+// `ChannelRenamed`, `ChannelTopicChanged`, `ChannelMoved`, `ChannelRemoved`), and every session each change of a
+// category, each with the list's version after it.
 //
 // A channel the account may not see (no `CHANNEL_READ` there, `ChannelOverwrites`) is not listed, never told of, and
 // `NOT_FOUND` to every op that names it, as a channel nobody holds is.
@@ -20,6 +21,18 @@ message ChannelRename {
   string channel_id = 1;
   // 1 to 64 characters once trimmed, with no control or text-direction character, or `INVALID_REQUEST`.
   string name = 2;
+}
+
+// Sets or clears a channel's topic: what it is for, which its header shows; answered `Ok`, and every session that may
+// see it is told it (`ChannelTopicChanged`).
+message SetChannelTopic {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // As `ChannelSummary` names it; one no channel holds is `NOT_FOUND`.
+  string channel_id = 1;
+  // 1 to `proto::rules::MAX_TOPIC_CHARS` characters once trimmed, lines broken by `\n` alone, with no other control or
+  // text-direction character (`proto::rules::topic_shape`), or `INVALID_REQUEST`; absent clears it.
+  optional string topic = 2;
 }
 
 // Makes a channel, last in its category; answered with the list after it. A server
@@ -97,6 +110,8 @@ message ChannelSummary {
   string category_id = 7;
   // Hidden from the default role: its overwrite here denies `CHANNEL_READ`. Told again by `ChannelAccessChanged`.
   bool private = 8;
+  // As the last `SetChannelTopic` set it, trimmed; absent for none. Told again by `ChannelTopicChanged`.
+  optional string topic = 9;
 }
 
 // A category: a named group of channels, one level deep; every channel is in one.
@@ -114,9 +129,10 @@ message ChannelsSummary {
   option (sent_by) = SERVER;
   // Every channel the account may see, at most 500.
   repeated ChannelSummary channels = 1;
-  // The list's version as read: it rises with each channel or category made, renamed, moved or deleted, and never
-  // with a message. A change told with a higher version applies to this list; one told with this version or lower is
-  // already in it. Versions told may skip: a change of a channel this account may not see is not told to it.
+  // The list's version as read: it rises with each channel or category made, renamed, moved or deleted, and each
+  // channel's topic changed, never with a message. A change told with a higher version applies to this list; one told
+  // with this version or lower is already in it. Versions told may skip: a change of a channel this account may not
+  // see is not told to it.
   uint64 version = 2;
   // This account's standing in each channel listed, read with the list.
   repeated ChannelStanding standings = 3;

@@ -148,11 +148,28 @@ pub const DIRECTION_CONTROLS: [char; 12] = [
 
 /// A name others read, trimmed: not empty, no control or text-direction character, at most `max` characters.
 pub fn text_shape(text: &str, max: usize) -> Result<&str, TextRefused> {
+    shaped(text, max, |_| false)
+}
+
+/// The most characters a channel's topic holds; a longer one is refused, never cut.
+pub const MAX_TOPIC_CHARS: usize = 1024;
+
+/// A channel's topic, trimmed: shaped as a name others read, but it may run over lines, each broken by `'\n'` alone,
+/// and holds at most [`MAX_TOPIC_CHARS`] characters.
+pub fn topic_shape(text: &str) -> Result<&str, TextRefused> {
+    shaped(text, MAX_TOPIC_CHARS, |character| character == '\n')
+}
+
+/// `text` trimmed, refused when empty, holding a control or text-direction character other than one `passes`, or
+/// over `max` characters.
+fn shaped(text: &str, max: usize, passes: fn(char) -> bool) -> Result<&str, TextRefused> {
     let text = text.trim();
     if text.is_empty() {
         return Err(TextRefused::Empty);
     }
-    if text.chars().any(|character| character.is_control() || DIRECTION_CONTROLS.contains(&character)) {
+    let refused =
+        |character: char| (character.is_control() || DIRECTION_CONTROLS.contains(&character)) && !passes(character);
+    if text.chars().any(refused) {
         return Err(TextRefused::ControlCharacter);
     }
     if text.chars().count() > max {
@@ -808,6 +825,17 @@ mod tests {
         assert_eq!(text_shape("a\nb", 64), Err(TextRefused::ControlCharacter));
         assert_eq!(text_shape(&"é".repeat(64), 64).map(str::len), Ok(128));
         assert_eq!(text_shape(&"é".repeat(65), 64), Err(TextRefused::TooLong));
+    }
+
+    #[test]
+    fn a_topic_is_trimmed_bounded_and_may_break_lines_with_a_newline_alone() {
+        assert_eq!(topic_shape("\n  Rules first.\nThen talk. \n"), Ok("Rules first.\nThen talk."));
+        assert_eq!(topic_shape(" \n\t"), Err(TextRefused::Empty));
+        assert_eq!(topic_shape("a\r\nb"), Err(TextRefused::ControlCharacter));
+        assert_eq!(topic_shape("a\tb"), Err(TextRefused::ControlCharacter));
+        assert_eq!(topic_shape("a\u{202E}b"), Err(TextRefused::ControlCharacter));
+        assert_eq!(topic_shape(&"é".repeat(MAX_TOPIC_CHARS)).map(str::len), Ok(2 * MAX_TOPIC_CHARS));
+        assert_eq!(topic_shape(&"é".repeat(MAX_TOPIC_CHARS + 1)), Err(TextRefused::TooLong));
     }
 
     #[test]

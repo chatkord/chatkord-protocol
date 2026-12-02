@@ -165,6 +165,7 @@ message WireMessage {
     Resumed resumed = 123;
     SetStatus set_status = 124;
     SetProfilePicture set_profile_picture = 125;
+    SetChannelTopic set_channel_topic = 126;
   }
 }
 

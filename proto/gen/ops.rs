@@ -128,6 +128,7 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::Resumed => Sender::Server,
         Kind::SetStatus => Sender::Client,
         Kind::SetProfilePicture => Sender::Client,
+        Kind::SetChannelTopic => Sender::Client,
     }
 }
 
@@ -257,6 +258,7 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::Resumed => None,
         Kind::SetStatus => Some(Kind::Ok),
         Kind::SetProfilePicture => Some(Kind::Ok),
+        Kind::SetChannelTopic => Some(Kind::Ok),
     }
 }
 
@@ -1164,6 +1166,16 @@ impl From<crate::chatkord_v1::SetProfilePicture> for Body {
 }
 
 impl Ask for crate::chatkord_v1::SetProfilePicture {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::SetChannelTopic> for Body {
+    fn from(op: crate::chatkord_v1::SetChannelTopic) -> Self {
+        Body::SetChannelTopic(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetChannelTopic {
     type Reply = crate::chatkord_v1::Ok;
 }
 
