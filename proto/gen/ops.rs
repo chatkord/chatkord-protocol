@@ -138,6 +138,7 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::GetProfile => Sender::Client,
         Kind::Profile => Sender::Server,
         Kind::SetNote => Sender::Client,
+        Kind::SetChannelLimit => Sender::Client,
     }
 }
 
@@ -277,6 +278,7 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::GetProfile => Some(Kind::Profile),
         Kind::Profile => None,
         Kind::SetNote => Some(Kind::Ok),
+        Kind::SetChannelLimit => Some(Kind::Ok),
     }
 }
 
@@ -1274,6 +1276,16 @@ impl From<crate::chatkord_v1::SetNote> for Body {
 }
 
 impl Ask for crate::chatkord_v1::SetNote {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::SetChannelLimit> for Body {
+    fn from(op: crate::chatkord_v1::SetChannelLimit) -> Self {
+        Body::SetChannelLimit(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetChannelLimit {
     type Reply = crate::chatkord_v1::Ok;
 }
 

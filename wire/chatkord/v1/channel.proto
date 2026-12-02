@@ -1,9 +1,9 @@
 // Channels. One install is one server: there is no op to create, join or leave
 // a server, because signing in is joining it. A channel is text or voice, and always in a category;
 // a member holding `MANAGE_CHANNEL` makes, renames, moves and deletes channels and categories and sets a channel's
-// topic, and each session that may see a channel is told each change of it by itself (`ChannelAdded`,
-// `ChannelRenamed`, `ChannelTopicChanged`, `ChannelMoved`, `ChannelRemoved`), and every session each change of a
-// category, each with the list's version after it.
+// topic and a voice channel's member limit, and each session that may see a channel is told each change of it by
+// itself (`ChannelAdded`, `ChannelRenamed`, `ChannelTopicChanged`, `ChannelLimitChanged`, `ChannelMoved`,
+// `ChannelRemoved`), and every session each change of a category, each with the list's version after it.
 //
 // A channel the account may not see (no `CHANNEL_READ` there, `ChannelOverwrites`) is not listed, never told of, and
 // `NOT_FOUND` to every op that names it, as a channel nobody holds is.
@@ -33,6 +33,17 @@ message SetChannelTopic {
   // 1 to `proto::rules::MAX_TOPIC_CHARS` characters once trimmed, lines broken by `\n` alone, with no other control or
   // text-direction character (`proto::rules::topic_shape`), or `INVALID_REQUEST`; absent clears it.
   optional string topic = 2;
+}
+
+// Sets or clears a voice channel's member limit, under `MANAGE_CHANNEL`; answered `Ok`, and every session that may see
+// it is told it (`ChannelLimitChanged`). Members already in the room stay whatever it becomes; only a join is counted.
+message SetChannelLimit {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // As `ChannelSummary` names it; one no channel holds is `NOT_FOUND`, a text channel `INVALID_REQUEST`.
+  string channel_id = 1;
+  // 1 to `proto::rules::MAX_VOICE_LIMIT`, or `INVALID_REQUEST`; absent clears it.
+  optional uint32 limit = 2;
 }
 
 // Makes a channel, last in its category; answered with the list after it. A server
@@ -112,6 +123,9 @@ message ChannelSummary {
   bool private = 8;
   // As the last `SetChannelTopic` set it, trimmed; absent for none. Told again by `ChannelTopicChanged`.
   optional string topic = 9;
+  // A voice channel's limit as the last `SetChannelLimit` set it; absent for none. Told again by
+  // `ChannelLimitChanged`.
+  optional uint32 member_limit = 10;
 }
 
 // A category: a named group of channels, one level deep; every channel is in one.
@@ -130,9 +144,9 @@ message ChannelsSummary {
   // Every channel the account may see, at most 500.
   repeated ChannelSummary channels = 1;
   // The list's version as read: it rises with each channel or category made, renamed, moved or deleted, and each
-  // channel's topic changed, never with a message. A change told with a higher version applies to this list; one told
-  // with this version or lower is already in it. Versions told may skip: a change of a channel this account may not
-  // see is not told to it.
+  // channel's topic or limit changed, never with a message. A change told with a higher version applies to this list;
+  // one told with this version or lower is already in it. Versions told may skip: a change of a channel this account
+  // may not see is not told to it.
   uint64 version = 2;
   // This account's standing in each channel listed, read with the list.
   repeated ChannelStanding standings = 3;
@@ -181,6 +195,8 @@ message MemberSummary {
   optional string colour = 8;
   // The member sends their camera.
   bool camera = 9;
+  // The member is in the room without `SPEAK` there: they hear and watch, and no microphone of theirs can be sent.
+  bool listener = 10;
 }
 
 // Moves a channel: into a category, just before a channel there, or last. `version` is the list's as the
@@ -261,8 +277,8 @@ enum OverwriteState {
 // default role's overwrite first, then the other roles' together, an allow over a deny, then the member's own, a deny
 // then an allow; the owner holds every word in every channel. A channel holds at most 100 members' overwrites, past
 // which a member's first is `INVALID_REQUEST`. A word no channel takes (`CHANNEL_READ`, `SEND_MESSAGE`,
-// `ADD_REACTIONS`, `ATTACH_FILES`, `MANAGE_MESSAGES`, `PIN_MESSAGES`, `MENTION_EVERYONE`, `START_VOICE`, `SHARE_CAMERA`,
-// `SHARE_SCREEN` are those it takes) is `INVALID_REQUEST`. Answered
+// `ADD_REACTIONS`, `ATTACH_FILES`, `MANAGE_MESSAGES`, `PIN_MESSAGES`, `MENTION_EVERYONE`, `START_VOICE`, `SPEAK`,
+// `SHARE_CAMERA`, `SHARE_SCREEN` are those it takes) is `INVALID_REQUEST`. Answered
 // `Ok`; each session whose standing there changed is told it, and one that may no longer see the channel is told it
 // gone and taken out of its voice room (`NOT_ALLOWED`).
 message SetChannelOverwrite {

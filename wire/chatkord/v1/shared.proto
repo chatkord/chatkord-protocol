@@ -115,6 +115,8 @@ enum ErrorCode {
   // A voice join: the server knows no address to tell clients to send media to (`Hosting.public_address`), so no
   // call could connect.
   NO_VOICE_ADDRESS = 15;
+  // A voice join to a room holding as many members as its channel's limit: nothing is joined.
+  ROOM_FULL = 16;
 }
 
 // Why a session, a voice place or one stream ended, which the client says to the person and acts on.
@@ -153,7 +155,7 @@ enum CloseReason {
   PASSWORD_RESET = 12;
   // The operator deleted the account.
   ACCOUNT_DELETED = 13;
-  // A voice place (`VoiceClosed`), or one's own screen tracks (`ProducerClosed`): this account's
+  // A voice place (`VoiceClosed`), or one of one's own tracks (`ProducerClosed`): this account's
   // roles no longer allow it.
   NOT_ALLOWED = 14;
   // A voice place only (`VoiceClosed`): the channel was deleted.

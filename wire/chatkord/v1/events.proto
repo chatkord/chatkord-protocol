@@ -23,6 +23,9 @@ message Event {
   // Absent on what is not told in order (a room's events, voice occupancy, state sent whole).
   bytes cursor = 1;
 
+  reserved 15;
+  reserved "share_watched";
+
   // What happened. Absent, or an arm this build does not know, the event is passed over.
   oneof kind {
     MemberJoined member_joined = 2;
@@ -38,7 +41,6 @@ message Event {
     MemberState member_state = 12;
     ServerChanged server_changed = 13;
     MemberRecoloured member_recoloured = 14;
-    ShareWatched share_watched = 15;
     MessageChanged message_changed = 16;
     PersonArrived person_arrived = 17;
     PersonLeft person_left = 18;
@@ -68,6 +70,8 @@ message Event {
     StatusChosen status_chosen = 42;
     MemberPictured member_pictured = 43;
     ChannelTopicChanged channel_topic_changed = 44;
+    ChannelLimitChanged channel_limit_changed = 45;
+    StreamWatchers stream_watchers = 46;
   }
 }
 
@@ -104,9 +108,9 @@ message ProducerJoined {
 }
 
 // A stream ended: told to the room with `NORMAL`, and to its member too, with `NOT_ALLOWED`, when their roles ended
-// their share.
+// it.
 message ProducerClosed {
-  // `NOT_ALLOWED` only to the member whose share their roles ended; everyone else reads `NORMAL`, whatever ended it.
+  // `NOT_ALLOWED` only to the member whose stream their roles ended; everyone else reads `NORMAL`, whatever ended it.
   CloseReason reason = 1;
   // The member whose stream ended; this connection's own account only with `NOT_ALLOWED`.
   string user_id = 2;
@@ -118,11 +122,12 @@ message ProducerClosed {
 
 // A member of the voice channel this connection is in muted, unmuted, deafened or
 // undeafened. The asker is not told of its own change, but is told when an administrator
-// mutes or unmutes them for everyone (`admin_muted`).
+// mutes or unmutes them for everyone (`admin_muted`) or when its own `listener` changes.
 message MemberState {
-  // The room. A member who joins muted or deafened is told this way too, right after their `MemberJoined`.
+  // The room. A member who joins muted, deafened or a listener is told this way too, right after their `MemberJoined`.
   string channel_id = 1;
-  // The member whose state this is; this connection's own account only for an administrator's mute or its lifting.
+  // The member whose state this is; this connection's own account only for an administrator's mute or its lifting, or
+  // its own `listener` changing.
   string user_id = 2;
   // By the member themselves; an administrator's hold never sets it, and lifting the hold leaves it as it is.
   bool mic_muted = 3;
@@ -130,6 +135,8 @@ message MemberState {
   bool deafened = 4;
   // An administrator holds the member muted: their microphone is paused whatever `mic_muted` says.
   bool admin_muted = 5;
+  // As `MemberSummary.listener`: a member who gains or loses `SPEAK` while in the room is told to it this way.
+  bool listener = 6;
 }
 
 // This connection's voice place ended, for `reason`.
@@ -151,17 +158,10 @@ message RoomSnapshot {
   repeated MemberSummary members = 2;
   // Every live stream in the room, this connection's own included.
   repeated StreamRef streams = 3;
-  // This connection's own tracks that someone takes now, as `ShareWatched` last told.
-  repeated TrackKind watched = 4;
-}
-
-// Told to a member alone: whether anyone in the room takes one of their own tracks now, a consumer of it started and
-// not paused. A stream begins with nobody taking it. A sharer encodes only while watched.
-message ShareWatched {
-  // One of the member's own live shares or cameras; a microphone is never told.
-  TrackKind kind = 1;
-  // Someone takes it now.
-  bool watched = 2;
+  reserved 4;
+  reserved "watched";
+  // Every live shown stream's watchers, those nobody takes left out, as `StreamWatchers` last told.
+  repeated StreamWatchers watchers = 5;
 }
 
 // A channel was made, last in its category; told to each session that may see it, followed by its standing there.
@@ -318,6 +318,16 @@ message ChannelAccessChanged {
   string channel_id = 1;
   // As `ChannelSummary.private`, now.
   bool private = 2;
+  // The list's version with it (`ChannelsSummary.version`).
+  uint64 version = 3;
+}
+
+// A voice channel's member limit was set or cleared; told to each session that may see it.
+message ChannelLimitChanged {
+  // The channel, by its id.
+  string channel_id = 1;
+  // As `ChannelSummary.member_limit`, now: absent once cleared.
+  optional uint32 limit = 2;
   // The list's version with it (`ChannelsSummary.version`).
   uint64 version = 3;
 }

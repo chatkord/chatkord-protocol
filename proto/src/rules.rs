@@ -1,8 +1,8 @@
 //! The shapes both ends check: a username, a name others read, a chosen password's length and commonness, a token's
 //! spelling, an invite's terms, a picked colour, the grant words a role holds and a channel overwrites, the roles'
-//! order, the most a member's streams send, a status's longest end and pace, and a message's spans, files, reactions,
-//! pins and the server's emoji. The server refuses and gates by them; the client reads them, so one owner keeps the
-//! two together.
+//! order, a voice channel's member limit, the most a member's streams send, a status's longest end and pace, and a
+//! message's spans, files, reactions, pins and the server's emoji. The server refuses and gates by them; the client
+//! reads them, so one owner keeps the two together.
 
 use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
@@ -165,6 +165,25 @@ pub fn text_shape(text: &str, max: usize) -> Result<&str, TextRefused> {
 
 /// The most characters a channel's topic holds; a longer one is refused, never cut.
 pub const MAX_TOPIC_CHARS: usize = 1024;
+
+/// The most members a voice channel's limit may allow in its room.
+pub const MAX_VOICE_LIMIT: u32 = 99;
+
+/// A voice channel's member limit: 1 to [`MAX_VOICE_LIMIT`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VoiceLimit(u32);
+
+impl VoiceLimit {
+    /// The limit `asked` names, or none for 0 or a number past [`MAX_VOICE_LIMIT`].
+    pub const fn of(asked: u32) -> Option<VoiceLimit> {
+        if asked >= 1 && asked <= MAX_VOICE_LIMIT { Some(VoiceLimit(asked)) } else { None }
+    }
+
+    /// The most members the room holds.
+    pub const fn get(self) -> u32 {
+        self.0
+    }
+}
 
 /// The most characters a member's bio holds; a longer one is refused, never cut.
 pub const MAX_BIO_CHARS: usize = 320;
@@ -447,13 +466,15 @@ pub enum Grant {
     ShareCamera,
     /// Send one's screen and its sound in a voice room.
     ShareScreen,
-    /// Join a voice room and send one's microphone.
+    /// Send one's microphone in a voice room.
+    Speak,
+    /// Join a voice room, hear it and take its streams.
     StartVoice,
 }
 
 impl Grant {
     /// Every grant, in the order [`Grants::words`] writes them.
-    pub const ALL: [Grant; 18] = [
+    pub const ALL: [Grant; 19] = [
         Self::AddReactions,
         Self::AttachFiles,
         Self::ChannelRead,
@@ -471,6 +492,7 @@ impl Grant {
         Self::SendMessage,
         Self::ShareCamera,
         Self::ShareScreen,
+        Self::Speak,
         Self::StartVoice,
     ];
 
@@ -494,6 +516,7 @@ impl Grant {
             Self::SendMessage => "SEND_MESSAGE",
             Self::ShareCamera => "SHARE_CAMERA",
             Self::ShareScreen => "SHARE_SCREEN",
+            Self::Speak => "SPEAK",
             Self::StartVoice => "START_VOICE",
         }
     }
@@ -516,6 +539,7 @@ impl Grant {
             | Self::SendMessage
             | Self::ShareCamera
             | Self::ShareScreen
+            | Self::Speak
             | Self::StartVoice => true,
             Self::InviteMember
             | Self::ManageChannel
@@ -866,6 +890,14 @@ mod tests {
     }
 
     #[test]
+    fn a_voice_limit_is_one_to_ninety_nine() {
+        assert_eq!(VoiceLimit::of(0), None);
+        assert_eq!(VoiceLimit::of(MAX_VOICE_LIMIT + 1), None);
+        assert_eq!(VoiceLimit::of(1).map(VoiceLimit::get), Some(1));
+        assert_eq!(VoiceLimit::of(MAX_VOICE_LIMIT).map(VoiceLimit::get), Some(99));
+    }
+
+    #[test]
     fn a_bio_a_note_pronouns_and_status_words_are_bounded_each_by_its_shape() {
         let limits = [
             (MAX_BIO_CHARS, true),
@@ -931,6 +963,7 @@ mod tests {
             "SEND_MESSAGE",
             "SHARE_CAMERA",
             "SHARE_SCREEN",
+            "SPEAK",
             "START_VOICE",
         ];
         assert_eq!(in_channel, expected);

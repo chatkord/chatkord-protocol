@@ -175,6 +175,7 @@ message WireMessage {
     GetProfile get_profile = 133;
     Profile profile = 134;
     SetNote set_note = 135;
+    SetChannelLimit set_channel_limit = 136;
   }
 }
 
