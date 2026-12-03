@@ -3,23 +3,10 @@
 # fuzz target's lints on Linux, on this machine. A tool that is absent fails the gate; nothing here reports a pass it
 # did not earn. A pass on a clean tree is recorded by its tree's id (scripts/gate/record.py), for a push.
 set -euo pipefail
+# shellcheck source=../cargo/guarded.sh
+. "$(dirname "$0")/../cargo/guarded.sh" "$@"
 cd "$(dirname "$0")/../.."
 case "$(uname -s)" in MINGW* | MSYS*) windows=1; system=windows ;; *) windows=0; system=linux ;; esac
-
-# The gate shares the machine with whatever else is running. The defaults are this machine's own: GATE_MEM is five
-# eighths of its memory; clippy runs one rustc per core; a test build links at about 1.1 GB per binary, so
-# GATE_BUILD_JOBS is half the cores and never more than one per 2 GB of that ceiling. Each is an override when set.
-mem_gb=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) * 5 / 8 / 1024 / 1024 ))
-build_jobs=$(( $(nproc) / 2 < mem_gb / 2 ? $(nproc) / 2 : mem_gb / 2 ))
-export GATE_CHECK_JOBS="${GATE_CHECK_JOBS:-$(nproc)}"
-export GATE_BUILD_JOBS="${GATE_BUILD_JOBS:-$(( build_jobs > 0 ? build_jobs : 1 ))}"
-# On Linux it gets its own memory ceiling too: inside a cgroup scope the kernel kills the gate's own heaviest process
-# when it goes over, never something outside it. A runner is single-purpose and sets GATE_SCOPED.
-if (( ! windows )) && [[ -z "${GATE_SCOPED:-}" && -z "${CI:-}" ]] && command -v systemd-run > /dev/null; then
-  export GATE_SCOPED=1
-  exec systemd-run --user --scope --quiet --collect \
-    -p "MemoryMax=${GATE_MEM:-${mem_gb}G}" -p MemorySwapMax=0 -- "$0" "$@"
-fi
 
 started=$SECONDS
 keep=0
