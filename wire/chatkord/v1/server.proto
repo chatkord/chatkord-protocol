@@ -1,6 +1,6 @@
 // The server itself as people see it: its name, its colour, its picture and its banner, which an administrator sets
-// (`MANAGE_SERVER`), the debug report the same administrators may ask for, and its settings: which switches are on and
-// the hosting facts (public address, caps and limits), all under `MANAGE_SERVER`.
+// (`MANAGE_SERVER`, `EditServer`), the debug report the same administrators may ask for, and its settings: which
+// switches are on and the hosting facts (public address, caps and limits), all under `MANAGE_SERVER`.
 // Every signed-in session is told a change (`ServerChanged`), and a new one reads them in the greeting
 // (`ServerHello`). A colour is told as `#RRGGBB`; a picture and a banner are each a file's id, 32 lower-case hex
 // digits, whose bytes travel over HTTP.
@@ -11,43 +11,34 @@ package chatkord.v1;
 import "chatkord/v1/options.proto";
 import "chatkord/v1/shared.proto";
 
-// Names the server, or with none leaves it nameless: people then see its address. A name is
-// bounded as the name others see is; an empty one is refused, not taken for none.
-message SetServerName {
+// Edits the server in one write, under `MANAGE_SERVER`: every field set is applied or none is, and one with none set is
+// `INVALID_REQUEST`. A field absent is left as it is. Answered `Ok`; every signed-in session is told one
+// `ServerChanged`. An account without the word is `NOT_AUTHORIZED`.
+message EditServer {
   option (sent_by) = CLIENT;
   option (reply) = "Ok";
-  // Trimmed, then at most 64 characters with no control or text-direction character; anything else is
+  // Trimmed, 1 to `proto::rules::MAX_NAME_CHARS` characters with no control or text-direction character, else
+  // `INVALID_REQUEST`; cleared, the server is nameless and people see its address.
+  TextChange name = 1;
+  // As `ColourChange.colour`; cleared, the picture goes back to Chatkord's colour.
+  ColourChange colour = 2;
+  // A file the asker may see (an upload of theirs, `POST /v1/files?kind=server-picture`); cleared, the name's initial
+  // on the colour.
+  FileChange picture = 3;
+  // A file the asker may see (an upload of theirs, `POST /v1/files?kind=server-banner`), shown above the channel list;
+  // cleared, no banner.
+  FileChange banner = 4;
+  // Switches set on or off, each at most once; one that is none, or this end does not know, or is named twice, is
   // `INVALID_REQUEST`.
-  optional string name = 1;
+  repeated SwitchState switches = 5 [(most) = 5];
 }
 
-// Colours the server's picture, or with none goes back to Chatkord's.
-message SetServerColour {
-  option (sent_by) = CLIENT;
-  option (reply) = "Ok";
-  // Six hexadecimal digits, `#` optional, either case, kept and told as `#RRGGBB` in upper case; anything else is
-  // `INVALID_REQUEST`.
-  optional string colour = 1;
-}
-
-// Makes a file the asking admin may see (an upload of theirs, `POST /v1/files?kind=server-picture`) the
-// server's picture, or with none goes back to its initial on its colour.
-message SetServerPicture {
-  option (sent_by) = CLIENT;
-  option (reply) = "Ok";
-  // A file's id, 32 lower-case hex digits, else `INVALID_REQUEST`; a file of another kind, unknown, or one the asker
-  // may not see is `NOT_FOUND`.
-  optional string picture = 1;
-}
-
-// Makes a file the asking admin may see (an upload of theirs, `POST /v1/files?kind=server-banner`) the
-// server's banner above its channel list, or with none goes back to no banner.
-message SetServerBanner {
-  option (sent_by) = CLIENT;
-  option (reply) = "Ok";
-  // A file's id, 32 lower-case hex digits, else `INVALID_REQUEST`; a file of another kind, unknown, or one the asker
-  // may not see is `NOT_FOUND`.
-  optional string banner = 1;
+// One switch's state in `EditServer.switches`.
+message SwitchState {
+  // The switch.
+  Switch switch = 1;
+  // Whether it is on.
+  bool on = 2;
 }
 
 // Asks for the server's debug report, under `MANAGE_SERVER`:
@@ -68,17 +59,6 @@ message ServerReport {
   // report as `text/plain`, at most `report::MAX_REPORT_BYTES` bytes, once, within a minute, and only to the account
   // that asked; any other id (unknown, used, expired or another account's) is `404`.
   string id = 1 [(secret) = true];
-}
-
-// Sets one switch of the server on or off, under `MANAGE_SERVER`, answered `Ok`; every session is told the switches
-// now off (`ServerChanged.switched_off`). An account without the word is `NOT_AUTHORIZED`.
-message SetServerSwitch {
-  option (sent_by) = CLIENT;
-  option (reply) = "Ok";
-  // The switch; none, or one this end does not know, is `INVALID_REQUEST`.
-  Switch switch = 1;
-  // Whether it is on.
-  bool on = 2;
 }
 
 // The facts of where and how the server is hosted: its public address and what files an owner allows. Every

@@ -32,6 +32,14 @@ message WireMessage {
   // alone, even late; only one without it speaks for the session.
   optional uint64 ack_of = 2;
 
+  // An op taken out before a release: its number and name stay with it, never reused (`wire/README.md`).
+  reserved 12, 14, 49, 50, 51, 52, 68, 69, 70, 72, 73, 77, 110, 125, 126, 127, 128, 129, 130, 131, 136, 139;
+  reserved "set_display_name", "set_profile_colour", "set_profile_picture", "set_bio", "set_pronouns",
+      "set_profile_banner", "set_server_name", "set_server_colour", "set_server_picture", "set_server_banner",
+      "set_server_switch", "set_role_name", "set_role_colour", "move_role", "set_role_word", "set_role_shown_apart",
+      "set_role_mentionable", "channel_rename", "category_rename", "set_channel_topic", "set_channel_limit",
+      "set_channel_overwrite";
+
   // The op; absent, the frame is refused: `UNKNOWN_OP` when it held an op this build does not know, else `BAD_FRAME`.
   oneof body {
     Handshake handshake = 3;
@@ -45,10 +53,8 @@ message WireMessage {
 
     SignOut sign_out = 10;
     ChangePassword change_password = 11;
-    SetDisplayName set_display_name = 12;
     Kick kick = 13;
 
-    ChannelRename channel_rename = 14;
     ChannelsList channels_list = 15;
     ChannelsSummary channels_summary = 16;
     Ok ok = 17;
@@ -86,10 +92,6 @@ message WireMessage {
     Roles roles = 46;
     SetRole set_role = 47;
     TransferOwnership transfer_ownership = 48;
-    SetServerName set_server_name = 49;
-    SetServerColour set_server_colour = 50;
-    SetProfileColour set_profile_colour = 51;
-    SetServerPicture set_server_picture = 52;
     SfuRestartIce sfu_restart_ice = 53;
     SfuIce sfu_ice = 54;
     VoicePause voice_pause = 55;
@@ -106,16 +108,10 @@ message WireMessage {
     People people = 65;
     MarkRead mark_read = 66;
     CreateRole create_role = 67;
-    SetRoleName set_role_name = 68;
-    SetRoleColour set_role_colour = 69;
-    MoveRole move_role = 70;
     DeleteRole delete_role = 71;
-    SetRoleWord set_role_word = 72;
-    SetChannelOverwrite set_channel_overwrite = 73;
     ListChannelOverwrites list_channel_overwrites = 74;
     ChannelOverwrites channel_overwrites = 75;
     CategoryCreate category_create = 76;
-    CategoryRename category_rename = 77;
     CategoryDelete category_delete = 78;
     CategoryMove category_move = 79;
     ChannelMove channel_move = 80;
@@ -148,7 +144,6 @@ message WireMessage {
     SearchPage search_page = 107;
     GetServerReport get_server_report = 108;
     ServerReport server_report = 109;
-    SetServerSwitch set_server_switch = 110;
     SetServerHosting set_server_hosting = 111;
     GetServerHosting get_server_hosting = 112;
     ServerHosting server_hosting = 113;
@@ -164,21 +159,17 @@ message WireMessage {
     Resume resume = 122;
     Resumed resumed = 123;
     SetStatus set_status = 124;
-    SetProfilePicture set_profile_picture = 125;
-    SetChannelTopic set_channel_topic = 126;
-    SetRoleShownApart set_role_shown_apart = 127;
-    SetRoleMentionable set_role_mentionable = 128;
-    SetBio set_bio = 129;
-    SetPronouns set_pronouns = 130;
-    SetProfileBanner set_profile_banner = 131;
     SetCustomStatus set_custom_status = 132;
     GetProfile get_profile = 133;
     Profile profile = 134;
     SetNote set_note = 135;
-    SetChannelLimit set_channel_limit = 136;
     ListReactors list_reactors = 137;
     Reactors reactors = 138;
-    SetServerBanner set_server_banner = 139;
+    EditProfile edit_profile = 140;
+    EditServer edit_server = 141;
+    EditRoles edit_roles = 142;
+    EditChannel edit_channel = 143;
+    EditChannelAccess edit_channel_access = 144;
   }
 }
 

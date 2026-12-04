@@ -1,7 +1,7 @@
 // The server's members as every member sees them: who they are, how they are shown (which says whether they are
 // signed in) and the roles they hold, never a handle. The chat view names an author by it, the members list and a
-// person's popover show it; kept current by `PersonArrived`, `PersonLeft`, `MemberRenamed`, `MemberRecoloured`,
-// `MemberPictured` and `MemberRolesChanged`, each told to every signed-in session in the store's order, and by
+// person's popover show it; kept current by `PersonArrived`, `PersonLeft`, `MemberChanged` and
+// `MemberRolesChanged`, each told to every signed-in session in the store's order, and by
 // `PresenceChanged`, told out of that order. A member's bio, pronouns, banner and the asker's note on them are not
 // kept here: `GetProfile` answers them, and an account's own devices are told its own changes in `ProfileChanged` and
 // `NoteChanged`.
@@ -26,7 +26,7 @@ message ListPeople {
 message Person {
   // Opaque: the id `MemberSummary`, a message's author and the ops about a member name.
   string user_id = 1;
-  // The name others see: the chosen one, else the username; at most 64 characters.
+  // The name others see: the chosen one, else the username; at most `proto::rules::MAX_DISPLAY_NAME_CHARS` characters.
   string display_name = 2;
   // The colour they picked, `#RRGGBB` in upper case; absent for none.
   optional string colour = 3;
@@ -189,11 +189,11 @@ message GetProfile {
 // A member's profile, as the asker may read it.
 message Profile {
   option (sent_by) = SERVER;
-  // As `SetBio.bio`; absent for none.
+  // As `EditProfile.bio`; absent for none.
   optional string bio = 1;
-  // As `SetPronouns.pronouns`; absent for none.
+  // As `EditProfile.pronouns`; absent for none.
   optional string pronouns = 2;
-  // A file's id, as `SetProfileBanner.banner`; absent for none.
+  // A file's id, as `EditProfile.banner`; absent for none.
   optional string banner = 3;
   // The asker's own note on this member, read by no one else; absent for none.
   optional string note = 4;
@@ -203,7 +203,7 @@ message Profile {
   uint32 banner_height = 6;
 }
 
-// The asker's own profile changed (`SetBio`, `SetPronouns`, `SetProfileBanner`): all as they are now, as `Profile`
+// The asker's own profile changed (`EditProfile`): all as they are now, as `Profile`
 // holds them; told to every socket of that account and to no one else, whose members ask `GetProfile`.
 message ProfileChanged {
   option (sent_by) = SERVER;

@@ -23,8 +23,9 @@ message Event {
   // Absent on what is not told in order (a room's events, voice occupancy, state sent whole).
   bytes cursor = 1;
 
-  reserved 15;
-  reserved "share_watched";
+  reserved 10, 14, 15, 20, 43, 44, 45;
+  reserved "share_watched", "member_renamed", "member_recoloured", "channel_renamed", "member_pictured",
+      "channel_topic_changed", "channel_limit_changed";
 
   // What happened. Absent, or an arm this build does not know, the event is passed over.
   oneof kind {
@@ -36,16 +37,13 @@ message Event {
     RoomSnapshot room_snapshot = 7;
     ChannelAdded channel_added = 8;
     VoiceOccupancy voice_occupancy = 9;
-    MemberRenamed member_renamed = 10;
     StandingChanged standing_changed = 11;
     MemberState member_state = 12;
     ServerChanged server_changed = 13;
-    MemberRecoloured member_recoloured = 14;
     MessageChanged message_changed = 16;
     PersonArrived person_arrived = 17;
     PersonLeft person_left = 18;
     Rewound rewound = 19;
-    ChannelRenamed channel_renamed = 20;
     ChannelRemoved channel_removed = 21;
     ChannelStanding channel_standing = 22;
     MessagesWithdrawn messages_withdrawn = 23;
@@ -68,12 +66,11 @@ message Event {
     TimelineStanding timeline_standing = 40;
     DeviceInUse device_in_use = 41;
     StatusChosen status_chosen = 42;
-    MemberPictured member_pictured = 43;
-    ChannelTopicChanged channel_topic_changed = 44;
-    ChannelLimitChanged channel_limit_changed = 45;
     StreamWatchers stream_watchers = 46;
     NoteChanged note_changed = 47;
     ProfileChanged profile_changed = 48;
+    MemberChanged member_changed = 49;
+    ChannelChanged channel_changed = 50;
   }
 }
 
@@ -175,16 +172,6 @@ message ChannelAdded {
   uint64 version = 2;
 }
 
-// A channel was renamed; told to each session that may see it.
-message ChannelRenamed {
-  // The channel, by its id.
-  string channel_id = 1;
-  // Its name now.
-  string name = 2;
-  // The list's version with it (`ChannelsSummary.version`).
-  uint64 version = 3;
-}
-
 // A channel was deleted, its voice room closed first (`VoiceClosed`); told to each session that could see it.
 message ChannelRemoved {
   // The channel, by its id.
@@ -203,35 +190,37 @@ message VoiceOccupancy {
   repeated MemberSummary people = 2;
 }
 
-// A member chose the name others see, or went back to their username; told to every signed-in session.
-message MemberRenamed {
+// A member's display name, colour or picture changed: all as they are now; told to every signed-in session.
+message MemberChanged {
   // As others see them; told for this connection's own account too.
   string user_id = 1;
-  // The name others see now: the chosen one, trimmed and at most 64 characters, or the username without one.
+  // The name others see now: the chosen one, trimmed and at most `proto::rules::MAX_DISPLAY_NAME_CHARS` characters, or
+  // the username without one.
   string display_name = 2;
-}
-
-// A member picked the colour others see them in, or went back to none; told to every signed-in session.
-message MemberRecoloured {
-  // As others see them; told for this connection's own account too.
-  string user_id = 1;
   // `#RRGGBB` in upper case; absent for none.
-  optional string colour = 2;
+  optional string colour = 3;
+  // A file's id, 32 lower-case hex digits; absent for none.
+  optional string picture = 4;
 }
 
-// A member chose the picture others see them by, or went back to none; told to every
-// signed-in session.
-message MemberPictured {
-  // As others see them; told for this connection's own account too.
-  string user_id = 1;
-  // A file's id, 32 lower-case hex digits; absent for none.
-  optional string picture = 2;
+// A channel's name, topic or voice member limit changed: all as they are now; told to each session that may see it.
+message ChannelChanged {
+  // The channel, by its id.
+  string channel_id = 1;
+  // Its name now.
+  string name = 2;
+  // As `ChannelSummary.topic`, now: absent once cleared.
+  optional string topic = 3;
+  // As `ChannelSummary.member_limit`, now: absent once cleared.
+  optional uint32 limit = 4;
+  // The list's version with it (`ChannelsSummary.version`).
+  uint64 version = 5;
 }
 
 // The server's name, colour, picture, banner, switches or caps changed: all as they are now, absent for none; told to
 // every signed-in session.
 message ServerChanged {
-  // Trimmed, at most 64 characters; absent, people see the server's address.
+  // Trimmed, at most `proto::rules::MAX_NAME_CHARS` characters; absent, people see the server's address.
   optional string name = 1;
   // `#RRGGBB` in upper case; absent, the picture is on Chatkord's colour.
   optional string colour = 2;
@@ -267,7 +256,7 @@ message Rewound {
   option (sent_by) = SERVER;
 }
 
-// A role was made, renamed, recoloured, moved or deleted, or given or taken a word; told to every signed-in session,
+// A role was made, edited or deleted; told to every signed-in session,
 // which lists the roles again where it shows them. A member whose own standing changed is told `StandingChanged` too.
 message RolesChanged {}
 
@@ -327,26 +316,6 @@ message ChannelAccessChanged {
   string channel_id = 1;
   // As `ChannelSummary.private`, now.
   bool private = 2;
-  // The list's version with it (`ChannelsSummary.version`).
-  uint64 version = 3;
-}
-
-// A voice channel's member limit was set or cleared; told to each session that may see it.
-message ChannelLimitChanged {
-  // The channel, by its id.
-  string channel_id = 1;
-  // As `ChannelSummary.member_limit`, now: absent once cleared.
-  optional uint32 limit = 2;
-  // The list's version with it (`ChannelsSummary.version`).
-  uint64 version = 3;
-}
-
-// A channel's topic was set or cleared; told to each session that may see it.
-message ChannelTopicChanged {
-  // The channel, by its id.
-  string channel_id = 1;
-  // As `ChannelSummary.topic`, now: absent once cleared.
-  optional string topic = 2;
   // The list's version with it (`ChannelsSummary.version`).
   uint64 version = 3;
 }

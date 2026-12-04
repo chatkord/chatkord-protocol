@@ -23,8 +23,8 @@ enum Feature {
   FEATURE_UNSPECIFIED = 0;
 }
 
-// A part of the server an administrator may switch off (`SetServerSwitch`); every switch is on until one is set off.
-// While a switch is off, the ops it names are refused `NOT_AUTHORIZED` and what they stored is kept.
+// A part of the server an administrator may switch off (`EditServer.switches`); every switch is on until one is set
+// off. While a switch is off, the ops it names are refused `NOT_AUTHORIZED` and what they stored is kept.
 enum Switch {
   // No switch, or one this end does not know.
   SWITCH_UNSPECIFIED = 0;
@@ -39,6 +39,27 @@ enum Switch {
   SEARCH = 4;
   // The welcome note: a joining member's arrival is written as a note.
   WELCOME_NOTE = 5;
+}
+
+// A text field an edit may set, clear or leave: the edit's field absent leaves it as it is, present with no `text`
+// clears it.
+message TextChange {
+  // The new value, bounded by the edit's own field; absent clears it.
+  optional string text = 1;
+}
+
+// A colour field an edit may set, clear or leave, as `TextChange` does.
+message ColourChange {
+  // `#RRGGBB`, either case, the `#` optional, kept and told in upper case; anything else is `INVALID_REQUEST`; absent
+  // clears it.
+  optional string colour = 1;
+}
+
+// A file field an edit may set, clear or leave, as `TextChange` does.
+message FileChange {
+  // A file's id, 32 lower-case hex digits, else `INVALID_REQUEST`; absent clears it. The edit's field names the kind
+  // and whose upload it must be: any other is `NOT_FOUND`.
+  optional string file_id = 1;
 }
 
 // The answer to an op whose success carries nothing else.

@@ -14,9 +14,7 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::Register => Sender::Client,
         Kind::SignOut => Sender::Client,
         Kind::ChangePassword => Sender::Client,
-        Kind::SetDisplayName => Sender::Client,
         Kind::Kick => Sender::Client,
-        Kind::ChannelRename => Sender::Client,
         Kind::ChannelsList => Sender::Client,
         Kind::ChannelsSummary => Sender::Server,
         Kind::Ok => Sender::Server,
@@ -51,10 +49,6 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::Roles => Sender::Server,
         Kind::SetRole => Sender::Client,
         Kind::TransferOwnership => Sender::Client,
-        Kind::SetServerName => Sender::Client,
-        Kind::SetServerColour => Sender::Client,
-        Kind::SetProfileColour => Sender::Client,
-        Kind::SetServerPicture => Sender::Client,
         Kind::SfuRestartIce => Sender::Client,
         Kind::SfuIce => Sender::Server,
         Kind::VoicePause => Sender::Client,
@@ -70,16 +64,10 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::People => Sender::Server,
         Kind::MarkRead => Sender::Client,
         Kind::CreateRole => Sender::Client,
-        Kind::SetRoleName => Sender::Client,
-        Kind::SetRoleColour => Sender::Client,
-        Kind::MoveRole => Sender::Client,
         Kind::DeleteRole => Sender::Client,
-        Kind::SetRoleWord => Sender::Client,
-        Kind::SetChannelOverwrite => Sender::Client,
         Kind::ListChannelOverwrites => Sender::Client,
         Kind::ChannelOverwrites => Sender::Server,
         Kind::CategoryCreate => Sender::Client,
-        Kind::CategoryRename => Sender::Client,
         Kind::CategoryDelete => Sender::Client,
         Kind::CategoryMove => Sender::Client,
         Kind::ChannelMove => Sender::Client,
@@ -112,7 +100,6 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::SearchPage => Sender::Server,
         Kind::GetServerReport => Sender::Client,
         Kind::ServerReport => Sender::Server,
-        Kind::SetServerSwitch => Sender::Client,
         Kind::SetServerHosting => Sender::Client,
         Kind::GetServerHosting => Sender::Client,
         Kind::ServerHosting => Sender::Server,
@@ -127,21 +114,17 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::Resume => Sender::Client,
         Kind::Resumed => Sender::Server,
         Kind::SetStatus => Sender::Client,
-        Kind::SetProfilePicture => Sender::Client,
-        Kind::SetChannelTopic => Sender::Client,
-        Kind::SetRoleShownApart => Sender::Client,
-        Kind::SetRoleMentionable => Sender::Client,
-        Kind::SetBio => Sender::Client,
-        Kind::SetPronouns => Sender::Client,
-        Kind::SetProfileBanner => Sender::Client,
         Kind::SetCustomStatus => Sender::Client,
         Kind::GetProfile => Sender::Client,
         Kind::Profile => Sender::Server,
         Kind::SetNote => Sender::Client,
-        Kind::SetChannelLimit => Sender::Client,
         Kind::ListReactors => Sender::Client,
         Kind::Reactors => Sender::Server,
-        Kind::SetServerBanner => Sender::Client,
+        Kind::EditProfile => Sender::Client,
+        Kind::EditServer => Sender::Client,
+        Kind::EditRoles => Sender::Client,
+        Kind::EditChannel => Sender::Client,
+        Kind::EditChannelAccess => Sender::Client,
     }
 }
 
@@ -157,9 +140,7 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::Register => Some(Kind::LoginAck),
         Kind::SignOut => Some(Kind::Ok),
         Kind::ChangePassword => Some(Kind::Ok),
-        Kind::SetDisplayName => Some(Kind::Ok),
         Kind::Kick => Some(Kind::Ok),
-        Kind::ChannelRename => Some(Kind::Ok),
         Kind::ChannelsList => Some(Kind::ChannelsSummary),
         Kind::ChannelsSummary => None,
         Kind::Ok => None,
@@ -194,10 +175,6 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::Roles => None,
         Kind::SetRole => Some(Kind::Ok),
         Kind::TransferOwnership => Some(Kind::Ok),
-        Kind::SetServerName => Some(Kind::Ok),
-        Kind::SetServerColour => Some(Kind::Ok),
-        Kind::SetProfileColour => Some(Kind::Ok),
-        Kind::SetServerPicture => Some(Kind::Ok),
         Kind::SfuRestartIce => Some(Kind::SfuIce),
         Kind::SfuIce => None,
         Kind::VoicePause => Some(Kind::Ok),
@@ -213,16 +190,10 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::People => None,
         Kind::MarkRead => Some(Kind::Ok),
         Kind::CreateRole => Some(Kind::Roles),
-        Kind::SetRoleName => Some(Kind::Ok),
-        Kind::SetRoleColour => Some(Kind::Ok),
-        Kind::MoveRole => Some(Kind::Ok),
         Kind::DeleteRole => Some(Kind::Ok),
-        Kind::SetRoleWord => Some(Kind::Ok),
-        Kind::SetChannelOverwrite => Some(Kind::Ok),
         Kind::ListChannelOverwrites => Some(Kind::ChannelOverwrites),
         Kind::ChannelOverwrites => None,
         Kind::CategoryCreate => Some(Kind::ChannelsSummary),
-        Kind::CategoryRename => Some(Kind::Ok),
         Kind::CategoryDelete => Some(Kind::Ok),
         Kind::CategoryMove => Some(Kind::Ok),
         Kind::ChannelMove => Some(Kind::Ok),
@@ -255,7 +226,6 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::SearchPage => None,
         Kind::GetServerReport => Some(Kind::ServerReport),
         Kind::ServerReport => None,
-        Kind::SetServerSwitch => Some(Kind::Ok),
         Kind::SetServerHosting => Some(Kind::Ok),
         Kind::GetServerHosting => Some(Kind::ServerHosting),
         Kind::ServerHosting => None,
@@ -270,21 +240,17 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::Resume => Some(Kind::Resumed),
         Kind::Resumed => None,
         Kind::SetStatus => Some(Kind::Ok),
-        Kind::SetProfilePicture => Some(Kind::Ok),
-        Kind::SetChannelTopic => Some(Kind::Ok),
-        Kind::SetRoleShownApart => Some(Kind::Ok),
-        Kind::SetRoleMentionable => Some(Kind::Ok),
-        Kind::SetBio => Some(Kind::Ok),
-        Kind::SetPronouns => Some(Kind::Ok),
-        Kind::SetProfileBanner => Some(Kind::Ok),
         Kind::SetCustomStatus => Some(Kind::Ok),
         Kind::GetProfile => Some(Kind::Profile),
         Kind::Profile => None,
         Kind::SetNote => Some(Kind::Ok),
-        Kind::SetChannelLimit => Some(Kind::Ok),
         Kind::ListReactors => Some(Kind::Reactors),
         Kind::Reactors => None,
-        Kind::SetServerBanner => Some(Kind::Ok),
+        Kind::EditProfile => Some(Kind::Ok),
+        Kind::EditServer => Some(Kind::Ok),
+        Kind::EditRoles => Some(Kind::Ok),
+        Kind::EditChannel => Some(Kind::Ok),
+        Kind::EditChannelAccess => Some(Kind::Ok),
     }
 }
 
@@ -351,16 +317,6 @@ impl Ask for crate::chatkord_v1::ChangePassword {
     type Reply = crate::chatkord_v1::Ok;
 }
 
-impl From<crate::chatkord_v1::SetDisplayName> for Body {
-    fn from(op: crate::chatkord_v1::SetDisplayName) -> Self {
-        Body::SetDisplayName(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetDisplayName {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
 impl From<crate::chatkord_v1::Kick> for Body {
     fn from(op: crate::chatkord_v1::Kick) -> Self {
         Body::Kick(op)
@@ -368,16 +324,6 @@ impl From<crate::chatkord_v1::Kick> for Body {
 }
 
 impl Ask for crate::chatkord_v1::Kick {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::ChannelRename> for Body {
-    fn from(op: crate::chatkord_v1::ChannelRename) -> Self {
-        Body::ChannelRename(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::ChannelRename {
     type Reply = crate::chatkord_v1::Ok;
 }
 
@@ -621,46 +567,6 @@ impl Ask for crate::chatkord_v1::TransferOwnership {
     type Reply = crate::chatkord_v1::Ok;
 }
 
-impl From<crate::chatkord_v1::SetServerName> for Body {
-    fn from(op: crate::chatkord_v1::SetServerName) -> Self {
-        Body::SetServerName(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetServerName {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetServerColour> for Body {
-    fn from(op: crate::chatkord_v1::SetServerColour) -> Self {
-        Body::SetServerColour(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetServerColour {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetProfileColour> for Body {
-    fn from(op: crate::chatkord_v1::SetProfileColour) -> Self {
-        Body::SetProfileColour(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetProfileColour {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetServerPicture> for Body {
-    fn from(op: crate::chatkord_v1::SetServerPicture) -> Self {
-        Body::SetServerPicture(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetServerPicture {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
 impl From<crate::chatkord_v1::SfuRestartIce> for Body {
     fn from(op: crate::chatkord_v1::SfuRestartIce) -> Self {
         Body::SfuRestartIce(op)
@@ -761,36 +667,6 @@ impl Ask for crate::chatkord_v1::CreateRole {
     type Reply = crate::chatkord_v1::Roles;
 }
 
-impl From<crate::chatkord_v1::SetRoleName> for Body {
-    fn from(op: crate::chatkord_v1::SetRoleName) -> Self {
-        Body::SetRoleName(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetRoleName {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetRoleColour> for Body {
-    fn from(op: crate::chatkord_v1::SetRoleColour) -> Self {
-        Body::SetRoleColour(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetRoleColour {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::MoveRole> for Body {
-    fn from(op: crate::chatkord_v1::MoveRole) -> Self {
-        Body::MoveRole(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::MoveRole {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
 impl From<crate::chatkord_v1::DeleteRole> for Body {
     fn from(op: crate::chatkord_v1::DeleteRole) -> Self {
         Body::DeleteRole(op)
@@ -798,26 +674,6 @@ impl From<crate::chatkord_v1::DeleteRole> for Body {
 }
 
 impl Ask for crate::chatkord_v1::DeleteRole {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetRoleWord> for Body {
-    fn from(op: crate::chatkord_v1::SetRoleWord) -> Self {
-        Body::SetRoleWord(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetRoleWord {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetChannelOverwrite> for Body {
-    fn from(op: crate::chatkord_v1::SetChannelOverwrite) -> Self {
-        Body::SetChannelOverwrite(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetChannelOverwrite {
     type Reply = crate::chatkord_v1::Ok;
 }
 
@@ -839,16 +695,6 @@ impl From<crate::chatkord_v1::CategoryCreate> for Body {
 
 impl Ask for crate::chatkord_v1::CategoryCreate {
     type Reply = crate::chatkord_v1::ChannelsSummary;
-}
-
-impl From<crate::chatkord_v1::CategoryRename> for Body {
-    fn from(op: crate::chatkord_v1::CategoryRename) -> Self {
-        Body::CategoryRename(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::CategoryRename {
-    type Reply = crate::chatkord_v1::Ok;
 }
 
 impl From<crate::chatkord_v1::CategoryDelete> for Body {
@@ -1087,16 +933,6 @@ impl Ask for crate::chatkord_v1::GetServerReport {
     type Reply = crate::chatkord_v1::ServerReport;
 }
 
-impl From<crate::chatkord_v1::SetServerSwitch> for Body {
-    fn from(op: crate::chatkord_v1::SetServerSwitch) -> Self {
-        Body::SetServerSwitch(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetServerSwitch {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
 impl From<crate::chatkord_v1::SetServerHosting> for Body {
     fn from(op: crate::chatkord_v1::SetServerHosting) -> Self {
         Body::SetServerHosting(op)
@@ -1185,76 +1021,6 @@ impl Ask for crate::chatkord_v1::SetStatus {
     type Reply = crate::chatkord_v1::Ok;
 }
 
-impl From<crate::chatkord_v1::SetProfilePicture> for Body {
-    fn from(op: crate::chatkord_v1::SetProfilePicture) -> Self {
-        Body::SetProfilePicture(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetProfilePicture {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetChannelTopic> for Body {
-    fn from(op: crate::chatkord_v1::SetChannelTopic) -> Self {
-        Body::SetChannelTopic(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetChannelTopic {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetRoleShownApart> for Body {
-    fn from(op: crate::chatkord_v1::SetRoleShownApart) -> Self {
-        Body::SetRoleShownApart(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetRoleShownApart {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetRoleMentionable> for Body {
-    fn from(op: crate::chatkord_v1::SetRoleMentionable) -> Self {
-        Body::SetRoleMentionable(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetRoleMentionable {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetBio> for Body {
-    fn from(op: crate::chatkord_v1::SetBio) -> Self {
-        Body::SetBio(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetBio {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetPronouns> for Body {
-    fn from(op: crate::chatkord_v1::SetPronouns) -> Self {
-        Body::SetPronouns(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetPronouns {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
-impl From<crate::chatkord_v1::SetProfileBanner> for Body {
-    fn from(op: crate::chatkord_v1::SetProfileBanner) -> Self {
-        Body::SetProfileBanner(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetProfileBanner {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
 impl From<crate::chatkord_v1::SetCustomStatus> for Body {
     fn from(op: crate::chatkord_v1::SetCustomStatus) -> Self {
         Body::SetCustomStatus(op)
@@ -1285,16 +1051,6 @@ impl Ask for crate::chatkord_v1::SetNote {
     type Reply = crate::chatkord_v1::Ok;
 }
 
-impl From<crate::chatkord_v1::SetChannelLimit> for Body {
-    fn from(op: crate::chatkord_v1::SetChannelLimit) -> Self {
-        Body::SetChannelLimit(op)
-    }
-}
-
-impl Ask for crate::chatkord_v1::SetChannelLimit {
-    type Reply = crate::chatkord_v1::Ok;
-}
-
 impl From<crate::chatkord_v1::ListReactors> for Body {
     fn from(op: crate::chatkord_v1::ListReactors) -> Self {
         Body::ListReactors(op)
@@ -1305,13 +1061,53 @@ impl Ask for crate::chatkord_v1::ListReactors {
     type Reply = crate::chatkord_v1::Reactors;
 }
 
-impl From<crate::chatkord_v1::SetServerBanner> for Body {
-    fn from(op: crate::chatkord_v1::SetServerBanner) -> Self {
-        Body::SetServerBanner(op)
+impl From<crate::chatkord_v1::EditProfile> for Body {
+    fn from(op: crate::chatkord_v1::EditProfile) -> Self {
+        Body::EditProfile(op)
     }
 }
 
-impl Ask for crate::chatkord_v1::SetServerBanner {
+impl Ask for crate::chatkord_v1::EditProfile {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::EditServer> for Body {
+    fn from(op: crate::chatkord_v1::EditServer) -> Self {
+        Body::EditServer(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::EditServer {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::EditRoles> for Body {
+    fn from(op: crate::chatkord_v1::EditRoles) -> Self {
+        Body::EditRoles(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::EditRoles {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::EditChannel> for Body {
+    fn from(op: crate::chatkord_v1::EditChannel) -> Self {
+        Body::EditChannel(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::EditChannel {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::EditChannelAccess> for Body {
+    fn from(op: crate::chatkord_v1::EditChannelAccess) -> Self {
+        Body::EditChannelAccess(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::EditChannelAccess {
     type Reply = crate::chatkord_v1::Ok;
 }
 

@@ -39,8 +39,14 @@ pub const MAX_HANDLE_BYTES: usize = 32;
 /// The shortest a username may be, in bytes.
 pub const MIN_HANDLE_BYTES: usize = 2;
 
-/// The longest a name others read may be, in characters: a display name, a server's name.
-pub const MAX_NAME_CHARS: usize = 64;
+/// The longest a server's, role's, channel's or category's name may be, in characters.
+pub const MAX_NAME_CHARS: usize = 100;
+
+/// The longest the name others see an account by may be, in characters.
+pub const MAX_DISPLAY_NAME_CHARS: usize = 64;
+
+/// The longest an invite's note may be, in characters.
+pub const MAX_INVITE_NOTE_CHARS: usize = 64;
 
 /// The most bits a second a screen share is encoded at, whatever its size: an encoder's envelope is held to it
 /// wherever its rows rise past it, and a server caps and watches what a member sends by it.
@@ -63,8 +69,8 @@ pub const MAX_STATUS_CHANGES_PER_MINUTE: u32 = 10;
 /// The most people one invite admits.
 pub const MAX_INVITE_USES: u32 = 100;
 
-/// The most days an invite lives.
-pub const MAX_INVITE_DAYS: u32 = 30;
+/// The most seconds an invite lives: seven days.
+pub const MAX_INVITE_SECONDS: u64 = 604_800;
 
 /// The most working invites a server keeps; past it a new one from a member is refused.
 pub const MAX_LIVE_INVITES: u32 = 100;
@@ -775,6 +781,12 @@ pub fn resolve(owner: bool, base: Grants, leaning: Leaning) -> Grants {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_invite_lives_at_most_seven_days_and_a_name_at_most_a_hundred_characters() {
+        assert_eq!(MAX_INVITE_SECONDS, 7 * 24 * 60 * 60);
+        assert_eq!((MAX_NAME_CHARS, MAX_DISPLAY_NAME_CHARS, MAX_INVITE_NOTE_CHARS), (100, 64, 64));
+    }
 
     #[test]
     fn a_member_s_own_overwrite_is_resolved_last_and_the_owner_holds_every_word() {

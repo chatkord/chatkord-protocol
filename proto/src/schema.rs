@@ -292,6 +292,25 @@ mod tests {
     }
 
     #[test]
+    fn a_list_an_edit_carries_states_the_most_its_rule_allows() {
+        use crate::rules::{Grant, MAX_MEMBER_OVERWRITES, MAX_ROLES};
+        let most = |message: &str, field: &str| {
+            let message = SCHEMA.messages.iter().find(|held| held.name == format!(".chatkord.v1.{message}"));
+            let field = message.and_then(|held| held.fields.values().find(|held| held.name == field));
+            field.and_then(|held| held.most)
+        };
+        let roles = MAX_ROLES as usize;
+        assert_eq!(most("EditRoles", "edits"), Some(roles));
+        assert_eq!(most("RoleOrder", "role_ids"), Some(roles));
+        assert_eq!(most("GrantSet", "words"), Some(Grant::ALL.len()));
+        assert_eq!(most("EditChannelAccess", "edits"), Some(roles + MAX_MEMBER_OVERWRITES as usize));
+        let in_channel = Grant::ALL.into_iter().filter(|grant| grant.in_channel()).count();
+        assert_eq!(most("OverwriteEdit", "words"), Some(in_channel));
+        // `Switch`'s members but its unspecified one.
+        assert_eq!(most("EditServer", "switches"), Some(crate::rules::Switch::ALL.len()));
+    }
+
+    #[test]
     fn a_most_is_stated_only_on_a_repeated_field_of_length_delimited_entries() {
         // The walk counts a list by its length-delimited entries, which a packed list of numbers is not.
         for message in &SCHEMA.messages {

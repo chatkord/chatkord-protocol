@@ -1,9 +1,9 @@
 // Channels. One install is one server: there is no op to create, join or leave
 // a server, because signing in is joining it. A channel is text or voice, and always in a category;
-// a member holding `MANAGE_CHANNEL` makes, renames, moves and deletes channels and categories and sets a channel's
-// topic and a voice channel's member limit, and each session that may see a channel is told each change of it by
-// itself (`ChannelAdded`, `ChannelRenamed`, `ChannelTopicChanged`, `ChannelLimitChanged`, `ChannelMoved`,
-// `ChannelRemoved`), and every session each change of a category, each with the list's version after it.
+// a member holding `MANAGE_CHANNEL` makes, edits (`EditChannel`: name, a text channel's topic, a voice channel's member
+// limit), moves and deletes channels and categories, and each session that may see a channel is told each change of it
+// by itself (`ChannelAdded`, `ChannelChanged`, `ChannelMoved`, `ChannelRemoved`), and every session each change of a
+// category, each with the list's version after it.
 //
 // A channel the account may not see (no `CHANNEL_READ` there, `ChannelOverwrites`) is not listed, never told of, and
 // `NOT_FOUND` to every op that names it, as a channel nobody holds is.
@@ -12,38 +12,36 @@ syntax = "proto3";
 package chatkord.v1;
 
 import "chatkord/v1/options.proto";
+import "chatkord/v1/shared.proto";
 
-// Renames a channel; answered `Ok`, and every session that may see it is told it (`ChannelRenamed`).
-message ChannelRename {
+// Edits a channel or a category in one write, under `MANAGE_CHANNEL`: every field set is applied or none is, and one
+// with none set is `INVALID_REQUEST`. A field absent is left as it is. A field that does not fit the kind of what is
+// named (a topic on a voice channel, a limit on a text one, anything but `name` on a category) is `INVALID_REQUEST`.
+// Answered `Ok`; each session that may see a channel is told `ChannelChanged`, every signed-in session a category's
+// `CategoryRenamed`. Members already in a voice room stay whatever its limit becomes; only a join is counted.
+message EditChannel {
   option (sent_by) = CLIENT;
   option (reply) = "Ok";
-  // As `ChannelSummary` names it; one no channel holds is `NOT_FOUND`.
-  string channel_id = 1;
-  // 1 to 64 characters once trimmed, with no control or text-direction character, or `INVALID_REQUEST`.
-  string name = 2;
+  // What is edited; absent is `INVALID_REQUEST`, and one nobody holds, or a channel the asker may not see, `NOT_FOUND`.
+  oneof which {
+    // As `ChannelSummary` names it.
+    string channel_id = 1;
+    // As `CategorySummary` names it.
+    string category_id = 2;
+  }
+  // 1 to `proto::rules::MAX_NAME_CHARS` characters once trimmed, with no control or text-direction character, or
+  // `INVALID_REQUEST`.
+  optional string name = 3;
+  // A text channel's topic: what it is for, which its header shows. Cleared, none.
+  TextChange topic = 4;
+  // A voice channel's member limit. Cleared, none.
+  LimitChange limit = 5;
 }
 
-// Sets or clears a channel's topic: what it is for, which its header shows; answered `Ok`, and every session that may
-// see it is told it (`ChannelTopicChanged`).
-message SetChannelTopic {
-  option (sent_by) = CLIENT;
-  option (reply) = "Ok";
-  // As `ChannelSummary` names it; one no channel holds is `NOT_FOUND`.
-  string channel_id = 1;
-  // 1 to `proto::rules::MAX_TOPIC_CHARS` characters once trimmed, lines broken by `\n` alone, with no other control or
-  // text-direction character (`proto::rules::topic_shape`), or `INVALID_REQUEST`; absent clears it.
-  optional string topic = 2;
-}
-
-// Sets or clears a voice channel's member limit, under `MANAGE_CHANNEL`; answered `Ok`, and every session that may see
-// it is told it (`ChannelLimitChanged`). Members already in the room stay whatever it becomes; only a join is counted.
-message SetChannelLimit {
-  option (sent_by) = CLIENT;
-  option (reply) = "Ok";
-  // As `ChannelSummary` names it; one no channel holds is `NOT_FOUND`, a text channel `INVALID_REQUEST`.
-  string channel_id = 1;
+// A voice channel's member limit an edit may set, clear or leave, as `TextChange` does.
+message LimitChange {
   // 1 to `proto::rules::MAX_VOICE_LIMIT`, or `INVALID_REQUEST`; absent clears it.
-  optional uint32 limit = 2;
+  optional uint32 limit = 1;
 }
 
 // Makes a channel, last in its category; answered with the list after it. A server
@@ -53,16 +51,16 @@ message ChannelCreate {
   option (reply) = "ChannelsSummary";
   // `TEXT` or `VOICE`, fixed for the channel's life; any other value is `INVALID_REQUEST`.
   ChannelKind kind = 1;
-  // Bounded as `ChannelRename.name` is.
+  // Bounded as `EditChannel.name` is.
   string name = 2;
   // The category it goes in, by its id; empty or not an id is `INVALID_REQUEST`, one nobody holds `NOT_FOUND`.
   string category_id = 3;
   // Who sees or writes in it from its start, set in the same write as the channel: absent, as the roles give.
   // `PRIVATE` denies `CHANNEL_READ` to the default role, `READ_ONLY` denies it `SEND_MESSAGE` (a text channel's alone,
   // else `INVALID_REQUEST`); each allows that word to the maker by their own overwrite and to `role_id` when named.
-  // Set, it asks `MANAGE_ROLES` too, as `SetChannelOverwrite` would for each overwrite it makes.
+  // Set, it asks `MANAGE_ROLES` too, as `EditChannelAccess` would for each overwrite it makes.
   optional ChannelAccess access = 4;
-  // A role allowed the word `access` takes from the default role, checked as `SetChannelOverwrite` checks a role;
+  // A role allowed the word `access` takes from the default role, checked as `EditChannelAccess` checks a role;
   // only with `access`, and never the default role itself, else `INVALID_REQUEST`.
   optional string role_id = 5;
 }
@@ -106,7 +104,7 @@ enum ChannelKind {
 message ChannelSummary {
   // Opaque: the id the channel ops and `VoiceJoin` take.
   string channel_id = 1;
-  // As `ChannelCreate` or the last `ChannelRename` set it, trimmed.
+  // As `ChannelCreate` or the last `EditChannel` set it, trimmed.
   string name = 2;
   // Fixed for the channel's life: no op changes it.
   ChannelKind kind = 3;
@@ -121,10 +119,9 @@ message ChannelSummary {
   string category_id = 7;
   // Hidden from the default role: its overwrite here denies `CHANNEL_READ`. Told again by `ChannelAccessChanged`.
   bool private = 8;
-  // As the last `SetChannelTopic` set it, trimmed; absent for none. Told again by `ChannelTopicChanged`.
+  // As the last `EditChannel` set it, trimmed; absent for none. Told again by `ChannelChanged`.
   optional string topic = 9;
-  // A voice channel's limit as the last `SetChannelLimit` set it; absent for none. Told again by
-  // `ChannelLimitChanged`.
+  // A voice channel's limit as the last `EditChannel` set it; absent for none. Told again by `ChannelChanged`.
   optional uint32 member_limit = 10;
 }
 
@@ -132,7 +129,7 @@ message ChannelSummary {
 message CategorySummary {
   // Opaque: the id the category ops take.
   string category_id = 1;
-  // As `CategoryCreate` or the last `CategoryRename` set it, trimmed.
+  // As `CategoryCreate` or the last `EditChannel` set it, trimmed.
   string name = 2;
   // Where it stands among the categories, lowest first, ties by id.
   int64 position = 3;
@@ -143,10 +140,9 @@ message ChannelsSummary {
   option (sent_by) = SERVER;
   // Every channel the account may see, at most 500.
   repeated ChannelSummary channels = 1;
-  // The list's version as read: it rises with each channel or category made, renamed, moved or deleted, and each
-  // channel's topic or limit changed, never with a message. A change told with a higher version applies to this list;
-  // one told with this version or lower is already in it. Versions told may skip: a change of a channel this account
-  // may not see is not told to it.
+  // The list's version as read: it rises with each channel or category made, edited, moved or deleted, never with a
+  // message. A change told with a higher version applies to this list; one told with this version or lower is already
+  // in it. Versions told may skip: a change of a channel this account may not see is not told to it.
   uint64 version = 2;
   // This account's standing in each channel listed, read with the list.
   repeated ChannelStanding standings = 3;
@@ -221,18 +217,8 @@ message ChannelMove {
 message CategoryCreate {
   option (sent_by) = CLIENT;
   option (reply) = "ChannelsSummary";
-  // Bounded as `ChannelRename.name` is.
+  // Bounded as `EditChannel.name` is.
   string name = 1;
-}
-
-// Renames a category; answered `Ok`, and every signed-in session is told it (`CategoryRenamed`).
-message CategoryRename {
-  option (sent_by) = CLIENT;
-  option (reply) = "Ok";
-  // As `CategorySummary` names it; one nobody holds is `NOT_FOUND`.
-  string category_id = 1;
-  // Bounded as `ChannelRename.name` is.
-  string name = 2;
 }
 
 // Deletes a category and its channels, and their messages, in the same write; everyone in a voice room of it is taken
@@ -270,41 +256,55 @@ enum OverwriteState {
   DENY = 3;
 }
 
-// Sets one role's or one member's state for one word in one channel, gated by `MANAGE_CHANNEL` and `MANAGE_ROLES`:
-// only a role below the asker's place, never the owner role, a member below it or the asker themselves
-// (`NOT_AUTHORIZED`), and only a word the asker holds in that channel. A change after which the asker, not the owner,
-// would no longer hold `CHANNEL_READ` there is `NOT_AUTHORIZED` and changes nothing. The words are resolved the
-// default role's overwrite first, then the other roles' together, an allow over a deny, then the member's own, a deny
-// then an allow; the owner holds every word in every channel. A channel holds at most 100 members' overwrites, past
-// which a member's first is `INVALID_REQUEST`. A word no channel takes (`CHANNEL_READ`, `SEND_MESSAGE`,
-// `ADD_REACTIONS`, `ATTACH_FILES`, `MANAGE_MESSAGES`, `PIN_MESSAGES`, `MENTION_EVERYONE`, `START_VOICE`, `SPEAK`,
-// `SHARE_CAMERA`, `SHARE_SCREEN` are those it takes) is `INVALID_REQUEST`. Answered
-// `Ok`; each session whose standing there changed is told it, and one that may no longer see the channel is told it
-// gone and taken out of its voice room (`NOT_ALLOWED`).
-message SetChannelOverwrite {
-  option (sent_by) = CLIENT;
-  option (reply) = "Ok";
-  // As `ChannelSummary` names it.
-  string channel_id = 1;
-  // Whose state it is; absent is `INVALID_REQUEST`.
-  oneof whom {
-    // A role, as `RoleEntry` names it.
-    string role_id = 2;
-    // A member, as `Person.user_id` names them.
-    string user_id = 3;
-  }
-  // One grant word, as `LoginAck.grants` spells it.
-  string word = 4;
-  // `INHERIT`, `ALLOW` or `DENY`.
-  OverwriteState state = 5;
-}
-
-// Asks for a channel's overwrites, gated as `SetChannelOverwrite` is.
+// Asks for a channel's overwrites, gated as `EditChannelAccess` is.
 message ListChannelOverwrites {
   option (sent_by) = CLIENT;
   option (reply) = "ChannelOverwrites";
   // As `ChannelSummary` names it.
   string channel_id = 1;
+}
+
+// Sets what roles and members may do in one channel in one write, gated by `MANAGE_CHANNEL` and `MANAGE_ROLES`: every
+// edit is applied or none is, and one with no edit is `INVALID_REQUEST`. Only a role below the asker's place, never the
+// owner role, a member below it or the asker themselves (`NOT_AUTHORIZED`), and only a word the asker holds in that
+// channel. A change after which the asker, not the owner, would no longer hold `CHANNEL_READ` there is
+// `NOT_AUTHORIZED` and changes nothing, checked on the result of the whole edit. The words are resolved the default
+// role's overwrite first, then the other roles' together, an allow over a deny, then the member's own, a deny then an
+// allow; the owner holds every word in every channel. A channel holds at most `proto::rules::MAX_MEMBER_OVERWRITES`
+// members' overwrites, past which a member's first is `INVALID_REQUEST`. A word no channel takes (`CHANNEL_READ`,
+// `SEND_MESSAGE`, `ADD_REACTIONS`, `ATTACH_FILES`, `MANAGE_MESSAGES`, `PIN_MESSAGES`, `MENTION_EVERYONE`,
+// `START_VOICE`, `SPEAK`, `SHARE_CAMERA`, `SHARE_SCREEN` are those it takes) is `INVALID_REQUEST`, and so is a target
+// or a word named twice. Answered `Ok`; each session whose standing there changed is told it, and one that may no
+// longer see the channel is told it gone and taken out of its voice room (`NOT_ALLOWED`).
+message EditChannelAccess {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // As `ChannelSummary` names it.
+  string channel_id = 1;
+  // The targets changed, each at most once: the roles' count and `proto::rules::MAX_MEMBER_OVERWRITES`.
+  repeated OverwriteEdit edits = 2 [(most) = 350];
+}
+
+// One role's or member's change in `EditChannelAccess`.
+message OverwriteEdit {
+  // Whose state it is; absent is `INVALID_REQUEST`.
+  oneof whom {
+    // A role, as `RoleEntry` names it.
+    string role_id = 1;
+    // A member, as `Person.user_id` names them.
+    string user_id = 2;
+  }
+  // The target's whole state in this channel: each word named once, a word not named is `INHERIT`. All `INHERIT`
+  // removes the target's overwrites.
+  repeated WordState words = 3 [(most) = 11];
+}
+
+// One word's state in an `OverwriteEdit`.
+message WordState {
+  // One grant word, as `LoginAck.grants` spells it; one a channel does not take is `INVALID_REQUEST`.
+  string word = 1;
+  // `INHERIT`, `ALLOW` or `DENY`.
+  OverwriteState state = 2;
 }
 
 // One role's or member's state for one word in a channel; a word inherited is not listed.

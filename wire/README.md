@@ -11,17 +11,17 @@ can be sent by neither.
 | `PROTOCOL` | The protocol's `MAJOR.MINOR` ([Versions](#versions)). |
 | `MAJORS` | The ledger of every major the protocol has used, one a line, which the schema gate reads ([Versions](#versions)). |
 | `chatkord/v1/options.proto` | What the schema says beyond types, read from the generated descriptor: a field's `secret` and `most`, an op's `sent_by` and an ask's `reply`. |
-| `chatkord/v1/shared.proto` | Version handshake, the `Feature` enum, `Ok`, `Heartbeat`, the error and close enums. Imports only `options.proto`. |
-| `chatkord/v1/auth.proto` | Identity: password or token sign-in, registration with an invite and the check before it, how a session ends, the name others see, invites, a kick, a ban, a password reset, leaving the server, the member and role lists, roles made, edited, shown apart, made mentionable, moved and given words, giving or taking a role, handing ownership on. |
+| `chatkord/v1/shared.proto` | Version handshake, the `Feature` enum, `Ok`, `Heartbeat`, the clearable-field wrappers an edit uses (`TextChange`, `ColourChange`, `FileChange`), the error and close enums. Imports only `options.proto`. |
+| `chatkord/v1/auth.proto` | Identity: password or token sign-in, registration with an invite and the check before it, how a session ends, the account's profile edited whole (`EditProfile`), invites, a kick, a ban, a password reset, leaving the server, the member and role lists, roles made, edited whole (`EditRoles`: names, colours, words, shown apart, mentionable, order) and deleted, giving or taking a role, handing ownership on. |
 | `chatkord/v1/people.proto` | The server's members as every member sees them: the directory, who is signed in and how each is shown (`Status`), the account's own choice (`SetStatus`, `SetCustomStatus`, `StatusChosen`), a member's profile (`GetProfile`, `SetNote`) and the changes told (`PresenceChanged`). |
-| `chatkord/v1/channel.proto` | Channels and their categories, as each account may see them: listed, made, renamed, given a topic or a voice limit, moved and deleted, and what a role may do in one channel (its overwrites). One install is one server, so there is no server op. |
+| `chatkord/v1/channel.proto` | Channels and their categories, as each account may see them: listed, made, edited whole (`EditChannel`: name, topic, voice limit), moved and deleted, and what a role may do in one channel (its overwrites, `EditChannelAccess`). One install is one server, so there is no server op. |
 | `chatkord/v1/chat.proto` | Messages in a timeline: sending, editing and deleting one with its spans, files (their alt text and cover), silent send and reply, a page of history, the changes since a revision, reactions, pins, who reacted with an emoji, who is writing, threads made by a first reply to a message (and following them), a search of the messages the asker reads by their words and their files' names, a link preview a message carries, an app as an author, the standing of a timeline no channel owns, and the events each session that may read the timeline is told. |
 | `chatkord/v1/conversation.proto` | Conversations: private talk between members of the server, in a timeline of its own: opening one, listing the asker's, and the event that tells a member one is listed for them. |
 | `chatkord/v1/emoji.proto` | The server's own emoji: added, renamed, deleted and listed, and the events every member is told. |
 | `chatkord/v1/notify.proto` | An account's notification settings for the server and each channel: a level, suppressions, a mute, set and read whole; and which device of an account alerts (`Activity`, `DeviceInUse`). |
 | `chatkord/v1/voice.proto` | Voice: joining, producing and taking tracks, who takes a stream, the SFU's opaque surface. |
-| `chatkord/v1/events.proto` | One-way announcements, the only place stream lifetime is decided: what every signed-in session is told whatever room it is in (each change of a channel it may see and of the categories, who is in each voice room it may see, a member's new name or colour, the roles and the server's emoji changing, the server's name and colour), and an account's own standing when its roles or sight change, its own reactions and its notification settings. |
-| `chatkord/v1/server.proto` | The server itself as people see it: its name, colour, picture and banner, its debug report, its feature switches and its hosting facts (public address and the files an owner allows), set by an admin. |
+| `chatkord/v1/events.proto` | One-way announcements, the only place stream lifetime is decided: what every signed-in session is told whatever room it is in (each change of a channel it may see and of the categories, who is in each voice room it may see, a member's changed name, colour or picture, the roles and the server's emoji changing, the server's name and colour), and an account's own standing when its roles or sight change, its own reactions and its notification settings. |
+| `chatkord/v1/server.proto` | The server itself as people see it: its name, colour, picture, banner and feature switches edited whole (`EditServer`), its debug report and its hosting facts (public address and the files an owner allows), set by an admin. |
 | `chatkord/v1/webhook.proto` | Incoming webhooks: made, listed, regenerated and deleted, and the secret shown once. |
 | `chatkord/v1/wire.proto` | `WireMessage`: every op named exactly once, plus the framing facts. |
 
@@ -38,7 +38,7 @@ writes in it and who is told of it; no op changes with a new owner:
 
 `MarkRead` answers `Ok` for all three and tells the account's sockets its standing in whatever owns the timeline:
 `ChannelStanding` for a channel, `TimelineStanding` for a conversation or a thread (and for a followed thread its
-channel's too). An administrator can switch some parts of the server off (`Switch`, `SetServerSwitch`): the greeting
+channel's too). An administrator can switch some parts of the server off (`Switch`, `EditServer.switches`): the greeting
 says which are off (`ServerHello.switched_off`), and `ServerChanged.switched_off` tells every session a change. A
 payload too large for a frame (a server's debug
 report, up to `report::MAX_REPORT_BYTES`) is no field: the reply carries a secret one-use id, and the bytes are

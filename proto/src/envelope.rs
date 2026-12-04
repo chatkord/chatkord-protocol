@@ -474,13 +474,13 @@ mod tests {
 
     #[test]
     fn every_op_has_a_kind_of_its_own_named_after_its_message() {
-        use crate::chatkord_v1::ChannelRename;
+        use crate::chatkord_v1::EditChannel;
         use crate::chatkord_v1::wire_message::Kind;
         let ops = every_op();
         let kinds: std::collections::HashSet<Kind> = ops.iter().map(Kind::from).collect();
         assert_eq!(kinds.len(), ops.len(), "no two ops share a kind");
-        let named: &'static str = Kind::from(&Body::ChannelRename(ChannelRename::default())).into();
-        assert_eq!(named, "ChannelRename");
+        let named: &'static str = Kind::from(&Body::EditChannel(EditChannel::default())).into();
+        assert_eq!(named, "EditChannel");
     }
 
     #[test]
