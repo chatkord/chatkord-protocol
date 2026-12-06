@@ -201,6 +201,9 @@ message Profile {
   uint32 banner_width = 5;
   // The kept banner's height in pixels; zero when there is none.
   uint32 banner_height = 6;
+  // When the member's account was made on this server, in seconds since the Unix epoch by the server's clock: one
+  // server is one community, so this is when they joined it. Absent from a server that does not say.
+  optional int64 member_since = 7;
 }
 
 // The asker's own profile changed (`EditProfile`): all as they are now, as `Profile`
