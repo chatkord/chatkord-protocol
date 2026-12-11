@@ -7,7 +7,7 @@ set -euo pipefail
 # shellcheck source=../../tools/cargo/guarded.sh
 . "$(dirname "$0")/../../tools/cargo/guarded.sh" "$@"
 cd "$(dirname "$0")/../.."
-[[ "$(uname -s)" == Linux ]] || { echo "FAIL: fuzzing runs on Linux"; exit 1; }
+[[ "$(uname -s)" == Linux ]] || { echo "FAIL: fuzzing runs on Linux" >&2; exit 1; }
 seconds="${2:-60}"
 # Built for an explicit target with coverage flags: a tree apart from the gate's, so neither rebuilds the other.
 export CARGO_TARGET_DIR="$PWD/build/target/fuzz"

@@ -15,24 +15,27 @@ permissions:
   contents: read
 
 env:
-  # The private terms reach only the privacy job, never a job that runs a build script; every other run of the
-  # guard says it did not read them rather than failing.
+  # The private terms reach only the lint job's guard steps, never a job that runs a build script; every other run of
+  # the guard says it did not read them rather than failing.
   PRIVACY_TERMS_UNAVAILABLE: "1"
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_INCREMENTAL: "0"
 
 jobs:
-  # The privacy guard over the private terms, in a job of its own: it restores no cache and installs only gitleaks, so
-  # no code a dependency wrote runs on this runner before the secret does.
-  privacy:
+  # The checks that build nothing (`mise run gate:fast`), and the privacy guard over the private terms. The secret is in
+  # the environment of the two guard steps only, which run before anything but gitleaks is installed, so no code a
+  # dependency wrote runs on this runner before the secret does.
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
           submodules: true
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+          fetch-depth: 0
+          persist-credentials: false
+      # A `cargo:` tool is compiled, running its dependencies' build scripts: the rest is installed after the guard.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: aqua:gitleaks/gitleaks
           cache: false
@@ -43,10 +46,22 @@ jobs:
           PRIVACY_TERMS_UNAVAILABLE: ${{ github.event.pull_request.head.repo.fork && '1' || '' }}
           MISE_AUTO_INSTALL: "false"
         run: bash tools/privacy/run.sh
+      # Every commit message and file name of the pull request stays in the history, whatever the tip holds.
+      - name: The privacy guard over the pull request's commits
+        if: github.event_name == 'pull_request'
+        env:
+          PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
+          PRIVACY_TERMS_UNAVAILABLE: ${{ github.event.pull_request.head.repo.fork && '1' || '' }}
+          MISE_AUTO_INSTALL: "false"
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash tools/privacy/run.sh --range "$BASE..$HEAD"
+      - run: mise install
+      - run: mise run gate:fast
 
   # The ruleset requires the gate jobs, so none is green without the guard.
   gate:
-    needs: privacy
+    needs: lint
     strategy:
       fail-fast: false
       matrix:
@@ -62,7 +77,8 @@ jobs:
         with:
           fetch-depth: 0
           submodules: true
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       # The dependencies' build and the registry, the workspace's own crates pruned, keyed on the locks and toolchain; a
       # pull request's cache is its own, read by its later pushes alone.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3

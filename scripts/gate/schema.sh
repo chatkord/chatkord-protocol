@@ -13,21 +13,21 @@ major="${now%%.*}"
 majors() { grep -v '^#' | grep -v '^$' || true; }
 listed="$(majors < wire/MAJORS)"
 if ! grep -qx "$major" <<< "$listed"; then
-  echo "FAIL: wire/PROTOCOL's major $major is not listed in wire/MAJORS"
+  echo "FAIL: wire/PROTOCOL's major $major is not listed in wire/MAJORS" >&2
   exit 1
 fi
 if grep -qvE '^(0|[1-9][0-9]*)$' <<< "$listed"; then
-  echo "FAIL: wire/MAJORS holds a line that is no major"
+  echo "FAIL: wire/MAJORS holds a line that is no major" >&2
   exit 1
 fi
 if ! awk 'NR > 1 && $1 <= last { exit 1 } { last = $1 }' <<< "$listed"; then
-  echo "FAIL: wire/MAJORS lists a major not above every line before it"
+  echo "FAIL: wire/MAJORS lists a major not above every line before it" >&2
   exit 1
 fi
 # The ledger only grows: HEAD's lines stay its first, so no major it lists is used again.
 kept="$({ git show HEAD:wire/MAJORS 2> /dev/null || true; } | majors)"
 if [[ -n "$kept" && "$listed"$'\n' != "$kept"$'\n'* ]]; then
-  echo "FAIL: wire/MAJORS drops or changes a major HEAD's lists; the ledger only gains lines"
+  echo "FAIL: wire/MAJORS drops or changes a major HEAD's lists; the ledger only gains lines" >&2
   exit 1
 fi
 
@@ -39,12 +39,12 @@ against() {
   buf breaking wire --against ".git#$input,subdir=wire,depth=$depth" && return 0
   before="$({ git show "$commit:wire/MAJORS" 2>/dev/null || true; } | majors)"
   if grep -qx "$major" <<< "$before"; then
-    echo "FAIL: wire/ breaks $name (above), whose ledger already lists major $major: keep the change additive" \
+    echo "FAIL: wire/ breaks $name (above), whose ledger already lists major $major: keep the change additive" >&2 \
       "(a minor), or raise wire/PROTOCOL to a new major and list it in wire/MAJORS"
     return 1
   fi
   if grep -vx "$major" <<< "$listed" | awk -v major="$major" '$1 >= major { found = 1 } END { exit !found }'; then
-    echo "FAIL: wire/ breaks $name (above) with major $major, not above every major wire/MAJORS lists: a major is" \
+    echo "FAIL: wire/ breaks $name (above) with major $major, not above every major wire/MAJORS lists: a major is" >&2 \
       "never used twice"
     return 1
   fi

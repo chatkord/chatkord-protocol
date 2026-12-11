@@ -18,25 +18,33 @@ failed=()
 step() { if (( keep )); then "$@" || failed+=("$*"); else "$@"; fi; }
 # shellcheck source=../../tools/find-python.sh
 . tools/find-python.sh
-[[ -n "${PYTHON:-}" ]] || { echo "FAIL: no Python $PYTHON_FLOOR+"; exit 1; }
+[[ -n "${PYTHON:-}" ]] || { echo "FAIL: no Python $PYTHON_FLOOR+" >&2; exit 1; }
 clean_tree() { [[ -z "$(git status --porcelain)" ]] && git rev-parse 'HEAD^{tree}'; }
 tree="$(clean_tree || true)"
 
 bash tools/gate/pinned.sh
+# What this run says it did not prove (the private terms not read, a test skipped or retried) is recorded with the pass.
+$PYTHON -I tools/gate/record.py begin
 if (( keep )); then step mise run --continue-on-error gate:fast; else mise run gate:fast; fi
+# The generated types: it builds, so it is the gate's, not gate:fast's.
+step mise run gate:codegen
 
 # The fuzz target is built with libFuzzer's C++ runtime, which a Linux machine has and a Windows runner may not.
 if (( ! windows )); then step scripts/gate/fuzz-lint.sh; else echo "gate: the fuzz target's lints are left to a Linux machine's gate"; fi
 step cargo clippy --locked -j "$GATE_CHECK_JOBS" --workspace -- -D warnings
 step cargo clippy --locked -j "$GATE_CHECK_JOBS" --workspace --all-targets -- -D warnings
-step cargo nextest run --locked --workspace --build-jobs "$GATE_BUILD_JOBS" --no-tests=warn \
+nextest_log="$PWD/build/gate/nextest.log"
+mkdir -p build/gate
+logged() { "$@" 2>&1 | tee "$nextest_log"; }
+step logged cargo nextest run --locked --workspace --build-jobs "$GATE_BUILD_JOBS" --no-tests=warn \
   --tool-config-file "gate:$PWD/scripts/gate/nextest.toml"
+$PYTHON -I tools/gate/record.py nextest "$nextest_log"
 RUSTDOCFLAGS="-D warnings" step cargo doc --locked -j "$GATE_CHECK_JOBS" --no-deps --workspace
 
 # Recorded only for the tree it ran on from start to end: a commit made meanwhile is not what it tested.
 if (( ${#failed[@]} )); then
-  echo "GATE: FAIL, ${#failed[@]} step(s), not recorded ($(( SECONDS - started )) s):"
-  printf '  %s\n' "${failed[@]}"
+  echo "GATE: FAIL, ${#failed[@]} step(s), not recorded ($(( SECONDS - started )) s):" >&2
+  printf '  %s\n' "${failed[@]}" >&2
   exit 1
 fi
 left=()

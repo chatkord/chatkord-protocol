@@ -14,6 +14,6 @@ trap 'rm -f "$next"' EXIT
 rustfmt --edition 2024 --config-path rustfmt.toml "$next"
 mv "$next" proto/gen/ops.rs
 if ! git diff --exit-code --stat -- proto/gen || [[ -n "$(git ls-files --others --exclude-standard -- proto/gen)" ]]; then
-  echo "FAIL: proto/gen is not what wire/ generates (the difference is in the tree now)"
+  echo "FAIL: proto/gen is not what wire/ generates (the difference is in the tree now)" >&2
   exit 1
 fi
