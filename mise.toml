@@ -18,6 +18,10 @@ locked = true
 "aqua:gitleaks/gitleaks" = "8.30.1"
 "aqua:evilmartians/lefthook" = "2.2.2"
 
+# chatkord-tools' path from this root, which its shared tasks (tools/gate/tasks.toml) read.
+[vars]
+tools = "tools"
+
 # The gate's tasks are their own file, so a task's edit leaves the tools' pins alone.
 [task_config]
-includes = ["scripts/gate/tasks.toml"]
+includes = ["tools/gate/tasks.toml", "scripts/gate/tasks.toml"]

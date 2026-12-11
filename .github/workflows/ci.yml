@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
         with:
           install_args: aqua:gitleaks/gitleaks
@@ -41,7 +42,7 @@ jobs:
           PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
           PRIVACY_TERMS_UNAVAILABLE: ${{ github.event.pull_request.head.repo.fork && '1' || '' }}
           MISE_AUTO_INSTALL: "false"
-        run: bash scripts/privacy/run.sh
+        run: bash tools/privacy/run.sh
 
   # The ruleset requires the gate jobs, so none is green without the guard.
   gate:
@@ -57,9 +58,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        # Every commit, so the schema is compared with the commit that opened its major.
+        # Every commit, so the schema is compared with the commit that opened its major; the tools are the submodule.
         with:
           fetch-depth: 0
+          submodules: true
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
       # The dependencies' build and the registry, the workspace's own crates pruned, keyed on the locks and toolchain; a
       # pull request's cache is its own, read by its later pushes alone.

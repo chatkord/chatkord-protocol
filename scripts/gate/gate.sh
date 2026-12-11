@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # The gate (`mise run gate`): the fast checks, then clippy, the tests and the documentation of the workspace, and the
 # fuzz target's lints on Linux, on this machine. A tool that is absent fails the gate; nothing here reports a pass it
-# did not earn. A pass on a clean tree is recorded by its tree's id (scripts/gate/record.py), for a push.
+# did not earn. A pass on a clean tree is recorded by its tree's id (tools/gate/record.py), for a push.
 set -euo pipefail
-# shellcheck source=../cargo/guarded.sh
-. "$(dirname "$0")/../cargo/guarded.sh" "$@"
+# shellcheck source=../../tools/cargo/guarded.sh
+. "$(dirname "$0")/../../tools/cargo/guarded.sh" "$@"
 cd "$(dirname "$0")/../.."
 case "$(uname -s)" in MINGW* | MSYS*) windows=1; system=windows ;; *) windows=0; system=linux ;; esac
 
@@ -16,12 +16,13 @@ done
 # --keep-going: each step runs though one before it failed, every failure is named at the end, and nothing is recorded.
 failed=()
 step() { if (( keep )); then "$@" || failed+=("$*"); else "$@"; fi; }
-# shellcheck source=../find-python.sh
-. scripts/find-python.sh
+# shellcheck source=../../tools/find-python.sh
+. tools/find-python.sh
 [[ -n "${PYTHON:-}" ]] || { echo "FAIL: no Python $PYTHON_FLOOR+"; exit 1; }
 clean_tree() { [[ -z "$(git status --porcelain)" ]] && git rev-parse 'HEAD^{tree}'; }
 tree="$(clean_tree || true)"
 
+bash tools/gate/pinned.sh
 if (( keep )); then step mise run --continue-on-error gate:fast; else mise run gate:fast; fi
 
 # The fuzz target is built with libFuzzer's C++ runtime, which a Linux machine has and a Windows runner may not.
@@ -41,7 +42,7 @@ fi
 left=()
 (( windows )) && left+=("the fuzz target's lints, left to Linux")
 if [[ -n "$tree" && "$(clean_tree || true)" == "$tree" ]]; then
-  $PYTHON -I scripts/gate/record.py write "$tree" "$system" - "${left[@]}"
+  $PYTHON -I tools/gate/record.py write "$tree" "$system" - "${left[@]}"
   echo "GATE: pass, tree $tree, recorded${left[*]:+, leaving out: ${left[*]}} ($(( SECONDS - started )) s)"
 else
   echo "GATE: pass, but the tree was not clean or moved while it ran, so not recorded for a push ($(( SECONDS - started )) s)"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # proto/gen is what wire/ generates: generated in place, so a difference is left in the tree to look at.
 set -euo pipefail
-# shellcheck source=../cargo/guarded.sh
-. "$(dirname "$0")/../cargo/guarded.sh" "$@"
+# shellcheck source=../../tools/cargo/guarded.sh
+. "$(dirname "$0")/../../tools/cargo/guarded.sh" "$@"
 cd "$(dirname "$0")/../.."
 buf generate --template wire/buf.gen.yaml wire
 # What each op is, from the schema's options (proto/src/ops.rs). Written under build/ and moved in whole, so a run the

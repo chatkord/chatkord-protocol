@@ -9,8 +9,8 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = false
 
-# The one owner of the lints every Chatkord workspace states; `gate:lints` holds each app's table equal to this one
-# (scripts/gate/lints.py), since cargo shares no table across workspaces.
+# The lints every Chatkord workspace states: tools/Cargo.toml owns the table, cargo shares none across workspaces, so
+# each root restates it and `gate:lints` holds the copies equal.
 [workspace.lints.rust]
 missing_docs = "warn"
 unnameable_types = "warn"

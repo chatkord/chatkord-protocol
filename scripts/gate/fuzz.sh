@@ -4,8 +4,8 @@
 # (`proto::fuzz::made`) and this machine's working corpus (fuzz/corpus, ignored), then minimises that corpus.
 # Never a gate stage: the gate lints the target and replays the seeds in proto's tests. Linux only (libFuzzer).
 set -euo pipefail
-# shellcheck source=../cargo/guarded.sh
-. "$(dirname "$0")/../cargo/guarded.sh" "$@"
+# shellcheck source=../../tools/cargo/guarded.sh
+. "$(dirname "$0")/../../tools/cargo/guarded.sh" "$@"
 cd "$(dirname "$0")/../.."
 [[ "$(uname -s)" == Linux ]] || { echo "FAIL: fuzzing runs on Linux"; exit 1; }
 seconds="${2:-60}"
