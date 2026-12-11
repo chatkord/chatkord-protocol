@@ -42,7 +42,9 @@ repository's `tools/` is never checked out inside an app, and nothing in an app 
   with warnings denied, and the lints of the fuzz target (Linux). A pass on a clean tree is recorded
   (`build/gate/passed/`, `tools/gate/record.py`), and the pre-push hook refuses a push to `main` whose tip has none;
   `develop` and other branches are pushed without one.
-- `mise run fuzz [TARGET] [SECONDS]` fuzzes `frame_from_server` on Linux; the gate replays its seeds in `proto`'s tests.
+- `mise run fuzz [TARGET] [SECONDS]` fuzzes `frame_from_server` on Linux, under AddressSanitizer with
+  `CHATKORD_FUZZ_SANITIZER=address`; the gate replays its seeds in `proto`'s tests, and `.github/workflows/fuzz.yml`
+  runs both builds once a month.
 
 CI runs `mise run gate` on Linux and Windows for every pull request. `.github/rulesets/` is what GitHub enforces
 (`gh api -X POST repos/<owner>/<repo>/rulesets --input <file>`): `main` changes only by a merge commit of a pull

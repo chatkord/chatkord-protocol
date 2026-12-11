@@ -1,0 +1,37 @@
+name: fuzz
+
+# The parser of a server's frame, fuzzed once a month: `frame_from_server` for five minutes, built plain and then under
+# AddressSanitizer. Never a gate stage and never on a pull request (the gate lints the target and replays its seeds); a
+# finding fails the run and its input is in the log.
+on:
+  schedule:
+    - cron: "41 3 8 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [none, address]
+    env:
+      CHATKORD_FUZZ_SANITIZER: ${{ matrix.sanitizer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          cache: false
+      - name: Fuzz the frame parser for five minutes
+        run: mise run fuzz frame_from_server 300
