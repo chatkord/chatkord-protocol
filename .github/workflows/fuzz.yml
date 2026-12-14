@@ -1,8 +1,8 @@
 name: fuzz
 
-# What a peer's bytes feed, fuzzed once a month: `frame_from_server` and `body_links` for five minutes each, built
-# plain and then under AddressSanitizer. Never a gate stage and never on a pull request (the gate lints the targets
-# and replays their seeds); a finding fails the run and its input is in the log.
+# What a peer's bytes feed, fuzzed once a month: `frame_from_server`, `body_links` and `channel_url` for five minutes
+# each, built plain and then under AddressSanitizer. Never a gate stage and never on a pull request (the gate lints the
+# targets and replays their seeds); a finding fails the run and its input is in the log.
 on:
   schedule:
     - cron: "41 3 8 * *"
@@ -37,3 +37,5 @@ jobs:
         run: mise run fuzz frame_from_server 300
       - name: Fuzz a body's links for five minutes
         run: mise run fuzz body_links 300
+      - name: Fuzz a link channel's address for five minutes
+        run: mise run fuzz channel_url 300

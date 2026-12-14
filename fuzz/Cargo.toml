@@ -1,6 +1,6 @@
-# The fuzz targets of what this repository parses from a peer: a server's frame into a client's reader, and a body's
-# links as both ends find them, each calling the entry `proto::fuzz` keeps, where the replay test of the seeds reads
-# the same function. Run by `mise run fuzz`; the gate lints them and replays the seeds in `proto`'s own tests.
+# The fuzz targets of what this repository parses from a peer: a server's frame into a client's reader, a body's
+# links and a link channel's address as both ends read them, each calling the entry `proto::fuzz` keeps, where the
+# replay test of the seeds reads the same function. Run by `mise run fuzz`; the gate lints them and replays the seeds in `proto`'s own tests.
 [package]
 name = "fuzz"
 edition = "2024"
@@ -69,6 +69,13 @@ bench = false
 [[bin]]
 name = "body_links"
 path = "fuzz_targets/body_links.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "channel_url"
+path = "fuzz_targets/channel_url.rs"
 test = false
 doc = false
 bench = false

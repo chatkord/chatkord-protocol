@@ -4,7 +4,7 @@
 use crate::envelope::{Frame, one_way, read_frame, write_frame};
 use crate::filled::every_op_filled;
 use crate::ops::{Sender, sent_by};
-use crate::rules::{LinkTarget, Masked, find_links, masked_links};
+use crate::rules::{ChannelUrl, LinkTarget, MAX_URL_CHARS, Masked, find_links, masked_links};
 use std::io;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -42,6 +42,17 @@ pub fn body_links(data: &[u8]) {
         }
         assert!(shown.end < target.start, "a target before its shown text");
         assert!(links.contains(&target), "a target that is not a link");
+    }
+}
+
+/// A link channel's address as both ends read it, whatever a peer wrote: one taken is bounded, a link with no
+/// credentials, and taken again unchanged, as the server reads back what it stored.
+pub fn channel_url(data: &[u8]) {
+    let Ok(text) = std::str::from_utf8(data) else { return };
+    if let Ok(url) = ChannelUrl::parse(text) {
+        assert!(url.as_str().chars().count() <= MAX_URL_CHARS, "an address past its bound");
+        assert!(LinkTarget::parse(url.as_str()).is_some_and(|link| !link.has_userinfo()), "an address that is no link");
+        assert_eq!(ChannelUrl::parse(url.as_str()).as_ref(), Ok(&url), "an address not taken again");
     }
 }
 
@@ -101,7 +112,7 @@ pub fn seeds(folder: &Path, target: &str) -> io::Result<Vec<(PathBuf, Vec<u8>)>>
 
 #[cfg(test)]
 mod tests {
-    use super::{body_links, frame_from_server, made, seeds};
+    use super::{body_links, channel_url, frame_from_server, made, seeds};
     use crate::chatkord_v1::WireMessage;
     use crate::chatkord_v1::wire_message::Kind;
     use crate::envelope::{Frame, every_op, read_frame};
@@ -160,6 +171,14 @@ mod tests {
         let kept = Path::new(env!("CARGO_MANIFEST_DIR")).join("../fuzz/seeds");
         for (_, input) in seeds(&kept, "body_links").expect("the seeds") {
             body_links(&input);
+        }
+    }
+
+    #[test]
+    fn every_kept_address_reads_as_a_link_channel_s_or_is_refused() {
+        let kept = Path::new(env!("CARGO_MANIFEST_DIR")).join("../fuzz/seeds");
+        for (_, input) in seeds(&kept, "channel_url").expect("the seeds") {
+            channel_url(&input);
         }
     }
 }
