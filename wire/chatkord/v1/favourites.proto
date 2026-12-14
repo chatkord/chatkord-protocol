@@ -1,0 +1,85 @@
+// An account's Favourites on this server: the channels and conversations it starred into one place of its own, loose or
+// in the place's own categories, in the order it keeps them. One install is one server, so the place holds only this
+// server's entries; a client that joins several servers merges their places itself. The server keeps the place for the
+// account and tells it to the account's sockets alone. Offered as `FAVOURITES` in `ServerHello.features`.
+syntax = "proto3";
+
+package chatkord.v1;
+
+import "chatkord/v1/options.proto";
+
+// One starred channel or conversation.
+message FavouriteEntry {
+  // What was starred; absent is `INVALID_REQUEST`.
+  oneof target {
+    // A channel, by its id; one the account does not see is `NOT_FOUND`.
+    string channel_id = 1;
+    // A conversation, by its id; one the account is not in is `NOT_FOUND`.
+    string conversation_id = 2;
+  }
+  // The name the account gave it in its place, 1 to `proto::rules::MAX_NAME_CHARS` characters; absent shows its own.
+  optional string nickname = 3;
+}
+
+// A category of the place: the account's own, never the server's.
+message FavouriteCategory {
+  // 1 to `proto::rules::MAX_NAME_CHARS` characters; a name may repeat.
+  string name = 1;
+  // The category is folded on the account's devices.
+  bool collapsed = 2;
+  // Its entries in their order.
+  repeated FavouriteEntry entries = 3 [(most) = 500];
+}
+
+// The place whole. Order is the order of the lists: entries outside every category come first, then the categories,
+// each with its entries. A target stands once in the whole place, and the place holds at most
+// `proto::rules::MAX_FAVOURITE_ENTRIES` entries, those the account cannot reach now included, past which a set is
+// `INVALID_REQUEST`.
+message FavouritePlace {
+  // Entries in no category, in their order.
+  repeated FavouriteEntry entries = 1 [(most) = 500];
+  // The categories in their order, at most `proto::rules::MAX_FAVOURITE_CATEGORIES`.
+  repeated FavouriteCategory categories = 2 [(most) = 50];
+  // Entries in a channel the account has muted are left out of the place's list.
+  bool hide_muted = 3;
+  // The place as a whole is muted: it alerts for none of its entries.
+  bool muted = 4;
+}
+
+// Sets the account's place, whole, answered with it as kept (`Favourites`); its sockets are told it
+// (`FavouritesChanged`). A channel or conversation the account cannot reach is `NOT_FOUND` and nothing is set. An
+// entry the place keeps that the account cannot reach now stays where it was in its list, or loose once its category
+// is gone. `version` is the place's as the device read it; another is `LIST_CHANGED` and nothing is set, so a device
+// that read the place before another changed it reads it again rather than undo that change.
+message SetFavourites {
+  option (sent_by) = CLIENT;
+  option (reply) = "Favourites";
+  // Absent is `INVALID_REQUEST`.
+  FavouritePlace place = 1;
+  // `Favourites.version` or the last `FavouritesChanged`'s, as the device holds it.
+  uint64 version = 2;
+}
+
+// Asks for the account's place, answered `Favourites`.
+message GetFavourites {
+  option (sent_by) = CLIENT;
+  option (reply) = "Favourites";
+}
+
+// The account's place as it stands: an entry whose channel or conversation the account no longer reaches is left out
+// and kept, so it returns with the access; an account that never set one has an empty place at version 0.
+message Favourites {
+  option (sent_by) = SERVER;
+  // The place, whole.
+  FavouritePlace place = 1;
+  // The place's version: it rises by one with each set.
+  uint64 version = 2;
+}
+
+// The account's place changed, told whole to its sockets alone.
+message FavouritesChanged {
+  // As it is now.
+  FavouritePlace place = 1;
+  // As `Favourites.version`.
+  uint64 version = 2;
+}

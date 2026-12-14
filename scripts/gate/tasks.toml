@@ -1,0 +1,25 @@
+# The gate (README.md#the-gate): `mise run gate` on demand and before main, `mise run gate:fast` before every commit.
+# The stages every repository shares are chatkord-tools' (tools/gate/tasks.toml); these are this repository's own,
+# each one bash script (Git Bash on Windows) under scripts/gate, so the same line runs under sh and cmd.
+["gate:fast"]
+description = "The pins, the git hooks, the privacy guard, formatting, the schema, links, the lints, dependencies and the tooling; it builds nothing"
+depends = ["gate:hooks", "gate:privacy", "gate:fmt", "gate:schema", "gate:links", "gate:lints", "gate:deny", "gate:tooling"]
+run = "echo 'GATE: pass (fast)'"
+
+[gate]
+description = "The fast checks, then clippy, the tests and the documentation of the workspace, and the fuzz targets' lints"
+run = "bash scripts/gate/gate.sh"
+
+["gate:schema"]
+run = "bash scripts/gate/schema.sh"
+
+# Builds the ops example, so the gate runs it, not gate:fast.
+["gate:codegen"]
+# After the schema's own checks, so a schema that does not build is reported as that.
+depends = ["gate:pinned", "gate:schema", "gate:toolchain"]
+run = "bash scripts/gate/codegen.sh"
+
+# Not a stage: the parser an untrusted peer feeds, fuzzed on Linux.
+[fuzz]
+description = "Fuzz TARGET (or every target) for SECONDS each, then minimise its corpus"
+run = "bash scripts/gate/fuzz.sh"
