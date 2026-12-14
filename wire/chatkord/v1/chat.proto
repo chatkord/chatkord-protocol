@@ -595,9 +595,9 @@ message FollowedThreads {
 // together; with a filter the words may be left out, and then every message the filters keep is found. Newest first,
 // at most 50 a page (`proto::rules::PINS_PAGE`, and no more than fit half a frame). The query is at most 100 Unicode
 // scalar values (`proto::rules::MAX_SEARCH_CHARS`) shaped as a name is (trimmed, no control character or direction
-// override); one that holds no word and comes with no filter, a `has` this end does not know or more than three, or a
-// `sent_after` not before `sent_before` is `INVALID_REQUEST` (`proto::rules::SearchAsk`); searches are paced per
-// account, one more than that is `RATE_LIMITED`.
+// override); one that holds no word and comes with no filter, a `has` this end does not know or more than three, a
+// `sent_after` not before `sent_before`, or an `among` this end does not know or given with a `timeline_id` is
+// `INVALID_REQUEST` (`proto::rules::SearchAsk`); searches are paced per account, one more than that is `RATE_LIMITED`.
 message Search {
   option (sent_by) = CLIENT;
   option (reply) = "SearchPage";
@@ -621,6 +621,20 @@ message Search {
   optional int64 sent_before = 7;
   // Only pinned messages when true, only messages not pinned when false; absent for either.
   optional bool pinned = 8;
+  // 1.8, `Feature.SEARCH_AMONG`: only the timelines of channels (and the threads started in them), or only those of
+  // conversations, chosen by the server before a page is cut; absent for everywhere the asker reads. Given together
+  // with `timeline_id` it is `INVALID_REQUEST`, as is a value this end does not know.
+  optional SearchAmong among = 9;
+}
+
+// Which timelines a search looks in (`Search.among`).
+enum SearchAmong {
+  // None, or one this end does not know: refused in a search.
+  SEARCH_AMONG_UNSPECIFIED = 0;
+  // Channels the asker sees, and the threads started in them.
+  AMONG_CHANNELS = 1;
+  // Conversations the asker is in, direct and group.
+  AMONG_CONVERSATIONS = 2;
 }
 
 // What a message holds, as a search filters by it (`Search.has`).

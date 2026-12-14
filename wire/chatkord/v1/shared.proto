@@ -42,6 +42,8 @@ enum Feature {
   // (`SetChannelListView`, `GetChannelListView`, `ChannelListViewChanged`), and may mark the whole server read in one op
   // (`MarkServerRead`).
   CHANNEL_LIST_VIEW = 7;
+  // 1.8: a search may be asked among channels alone or conversations alone (`Search.among`).
+  SEARCH_AMONG = 8;
 }
 
 // A part of the server an administrator may switch (`EditServer.switches`); every switch is on until one is set off,

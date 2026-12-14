@@ -272,7 +272,7 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
 
 impl crate::chatkord_v1::Feature {
     /// Every feature of this protocol, which a server that serves it all offers in its greeting.
-    pub const OFFERED: [crate::chatkord_v1::Feature; 7] = [
+    pub const OFFERED: [crate::chatkord_v1::Feature; 8] = [
         crate::chatkord_v1::Feature::Favourites,
         crate::chatkord_v1::Feature::FlexibleNamesSwitch,
         crate::chatkord_v1::Feature::UncategorisedChannels,
@@ -280,6 +280,7 @@ impl crate::chatkord_v1::Feature {
         crate::chatkord_v1::Feature::ModeratorDeafen,
         crate::chatkord_v1::Feature::LinkChannels,
         crate::chatkord_v1::Feature::ChannelListView,
+        crate::chatkord_v1::Feature::SearchAmong,
     ];
 }
 

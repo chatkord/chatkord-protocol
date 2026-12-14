@@ -2,7 +2,7 @@
 //! the words a message must hold (no word of it is syntax to anything), and the filters that narrow what is found.
 
 use super::{TextRefused, text_shape};
-use crate::chatkord_v1::{Has, Search};
+use crate::chatkord_v1::{Has, Search, SearchAmong};
 use std::collections::BTreeSet;
 
 /// The most Unicode scalar values a search's query holds; a longer one is refused, never cut.
@@ -91,6 +91,15 @@ impl Period {
     }
 }
 
+/// Which kind of timeline a search looks in, when it is not everywhere the asker reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Among {
+    /// Channels and the threads started in them.
+    Channels,
+    /// Conversations, direct and group.
+    Conversations,
+}
+
 /// Why a search was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SearchRefused {
@@ -102,6 +111,8 @@ pub enum SearchRefused {
     UnknownHas,
     /// `sent_after` is not before `sent_before`.
     InvertedPeriod,
+    /// An `among` this end does not know, or one given with a `timeline_id`.
+    BadAmong,
 }
 
 /// A search proved in shape, but for its authors, whose ids only the server reads: its words, if any, and its filters,
@@ -112,6 +123,7 @@ pub struct SearchAsk {
     has: BTreeSet<Holding>,
     period: Period,
     pinned: Option<bool>,
+    among: Option<Among>,
 }
 
 impl SearchAsk {
@@ -137,13 +149,19 @@ impl SearchAsk {
         {
             return Err(SearchRefused::InvertedPeriod);
         }
+        let among = match asked.among.map(SearchAmong::try_from) {
+            None => None,
+            Some(Ok(SearchAmong::AmongChannels)) if asked.timeline_id.is_none() => Some(Among::Channels),
+            Some(Ok(SearchAmong::AmongConversations)) if asked.timeline_id.is_none() => Some(Among::Conversations),
+            Some(_) => return Err(SearchRefused::BadAmong),
+        };
         let filtered = !asked.author_ids.is_empty() || !has.is_empty() || !period.is_open() || asked.pinned.is_some();
         let query = match SearchQuery::parse(&asked.query) {
             Ok(query) => Some(query),
             Err(QueryRefused::NoWord) if filtered => None,
             Err(refused) => return Err(SearchRefused::Query(refused)),
         };
-        Ok(Self { query, has, period, pinned: asked.pinned })
+        Ok(Self { query, has, period, pinned: asked.pinned, among })
     }
 
     /// The words a message found holds; none when only the filters choose.
@@ -164,6 +182,11 @@ impl SearchAsk {
     /// Only pinned messages when true, only unpinned when false; none for either.
     pub fn pinned(&self) -> Option<bool> {
         self.pinned
+    }
+
+    /// The kind of timeline to look in; none for everywhere the asker reads.
+    pub fn among(&self) -> Option<Among> {
+        self.among
     }
 }
 
@@ -212,6 +235,21 @@ mod tests {
         assert_eq!(period(Some(6), Some(5)), Err(SearchRefused::InvertedPeriod));
         let kept = period(Some(4), Some(5)).map(|ask| (ask.period().after(), ask.period().before()));
         assert_eq!(kept, Ok((Some(4), Some(5))));
+    }
+
+    #[test]
+    fn a_search_among_names_a_known_kind_and_never_comes_with_a_timeline() {
+        let among = |among: Option<i32>, timeline_id: Option<&str>| {
+            SearchAsk::parse(&Search { among, timeline_id: timeline_id.map(Into::into), ..asked("a") })
+                .map(|ask| ask.among())
+        };
+        assert_eq!(among(None, None), Ok(None));
+        assert_eq!(among(Some(SearchAmong::AmongChannels.into()), None), Ok(Some(Among::Channels)));
+        assert_eq!(among(Some(SearchAmong::AmongConversations.into()), None), Ok(Some(Among::Conversations)));
+        assert_eq!(among(Some(SearchAmong::Unspecified.into()), None), Err(SearchRefused::BadAmong));
+        assert_eq!(among(Some(99), None), Err(SearchRefused::BadAmong));
+        assert_eq!(among(Some(SearchAmong::AmongChannels.into()), Some("t")), Err(SearchRefused::BadAmong));
+        assert_eq!(among(None, Some("t")), Ok(None), "a timeline alone is as before");
     }
 
     #[test]
