@@ -1,0 +1,48 @@
+// How an account keeps the server's channel list to its liking: which categories it folded and whether it hides muted
+// channels. One install is one server, so this is the account's own for this server; the server keeps it for the
+// account and tells it to the account's sockets alone, so every device of the account shows the same list. Offered as
+// `CHANNEL_LIST_VIEW` in `ServerHello.features`.
+syntax = "proto3";
+
+package chatkord.v1;
+
+import "chatkord/v1/options.proto";
+
+// The account's view of the channel list, whole.
+message ChannelListView {
+  option (sent_by) = SERVER;
+  // The categories the account folded, by `CategorySummary.category_id`, each once, in a fixed order. A category that
+  // no longer exists is never told, and a category made later is not folded.
+  repeated string folded = 1 [(most) = 50];
+  // Muted channels are left out of the list unless selected, joined or with something unread; off until set on.
+  bool hide_muted = 2;
+}
+
+// Changes the account's view, answered with it as kept (`ChannelListView`); its sockets are told it
+// (`ChannelListViewChanged`). It changes only what it names, so a device that holds an older view never undoes another
+// device's fold. A category in both `fold` and `unfold`, a category id out of shape, or a category that does not
+// exist, is `INVALID_REQUEST` and nothing is changed. Folding what is folded, or unfolding what is not, changes
+// nothing. No grant word gates it: it acts only on the asker's own view.
+message SetChannelListView {
+  option (sent_by) = CLIENT;
+  option (reply) = "ChannelListView";
+  // Categories to fold, by `CategorySummary.category_id`.
+  repeated string fold = 1 [(most) = 50];
+  // Categories to unfold.
+  repeated string unfold = 2 [(most) = 50];
+  // Sets `ChannelListView.hide_muted`; absent leaves it.
+  optional bool hide_muted = 3;
+}
+
+// Asks for the account's view, answered `ChannelListView`; an account that never set one has nothing folded and shows
+// muted channels.
+message GetChannelListView {
+  option (sent_by) = CLIENT;
+  option (reply) = "ChannelListView";
+}
+
+// The account's view changed, told whole to its sockets alone.
+message ChannelListViewChanged {
+  // As it is now.
+  ChannelListView view = 1;
+}

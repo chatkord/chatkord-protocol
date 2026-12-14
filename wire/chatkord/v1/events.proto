@@ -11,6 +11,7 @@ import "chatkord/v1/chat.proto";
 import "chatkord/v1/conversation.proto";
 import "chatkord/v1/emoji.proto";
 import "chatkord/v1/favourites.proto";
+import "chatkord/v1/listview.proto";
 import "chatkord/v1/notify.proto";
 import "chatkord/v1/people.proto";
 import "chatkord/v1/shared.proto";
@@ -73,6 +74,7 @@ message Event {
     MemberChanged member_changed = 49;
     ChannelChanged channel_changed = 50;
     FavouritesChanged favourites_changed = 51;
+    ChannelListViewChanged channel_list_view_changed = 52;
   }
 }
 

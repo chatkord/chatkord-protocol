@@ -361,6 +361,17 @@ message MarkRead {
   uint64 revision = 2;
 }
 
+// Marks every channel of the server the account may read, and every thread it follows in one, read through the
+// timeline's own latest revision as the server holds it at that moment, answered `Ok`. A channel the account may not
+// read is left as it is, never refused; one already read changes nothing. The account's sockets are told each standing
+// that changed (`ChannelStanding`, `TimelineStanding`). Conversations are not part of it: they are marked one by one.
+// Offered as `CHANNEL_LIST_VIEW` in `ServerHello.features`. No grant word gates it: it acts on the asker's own marks
+// and reaches only what the asker may read.
+message MarkServerRead {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+}
+
 // The answer to `CatchUp`: the messages changed since, or `reload`.
 message Changes {
   option (sent_by) = SERVER;

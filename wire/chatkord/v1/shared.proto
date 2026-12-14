@@ -38,6 +38,10 @@ enum Feature {
   // 1.6: a channel may be a link (`ChannelKind.WEB_LINK`): it opens a web address and holds no messages, made and edited
   // with `url` through `ChannelCreate` and `EditChannel`, and told in `ChannelSummary.url` and `ChannelChanged.url`.
   LINK_CHANNELS = 6;
+  // 1.7: the account keeps its channel list's folded categories and "hide muted channels" with the server
+  // (`SetChannelListView`, `GetChannelListView`, `ChannelListViewChanged`), and may mark the whole server read in one op
+  // (`MarkServerRead`).
+  CHANNEL_LIST_VIEW = 7;
 }
 
 // A part of the server an administrator may switch (`EditServer.switches`); every switch is on until one is set off,

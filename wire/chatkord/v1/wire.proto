@@ -21,6 +21,7 @@ import "chatkord/v1/server.proto";
 import "chatkord/v1/emoji.proto";
 import "chatkord/v1/notify.proto";
 import "chatkord/v1/favourites.proto";
+import "chatkord/v1/listview.proto";
 import "chatkord/v1/webhook.proto";
 
 // One frame of the socket: its number, what it answers, and the op it carries.
@@ -175,6 +176,10 @@ message WireMessage {
     GetFavourites get_favourites = 146;
     Favourites favourites = 147;
     VoiceDeafenMember voice_deafen_member = 148;
+    SetChannelListView set_channel_list_view = 149;
+    GetChannelListView get_channel_list_view = 150;
+    ChannelListView channel_list_view = 151;
+    MarkServerRead mark_server_read = 152;
   }
 }
 

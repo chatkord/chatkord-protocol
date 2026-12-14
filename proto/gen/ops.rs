@@ -129,6 +129,10 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::GetFavourites => Sender::Client,
         Kind::Favourites => Sender::Server,
         Kind::VoiceDeafenMember => Sender::Client,
+        Kind::SetChannelListView => Sender::Client,
+        Kind::GetChannelListView => Sender::Client,
+        Kind::ChannelListView => Sender::Server,
+        Kind::MarkServerRead => Sender::Client,
     }
 }
 
@@ -259,18 +263,23 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::GetFavourites => Some(Kind::Favourites),
         Kind::Favourites => None,
         Kind::VoiceDeafenMember => Some(Kind::Ok),
+        Kind::SetChannelListView => Some(Kind::ChannelListView),
+        Kind::GetChannelListView => Some(Kind::ChannelListView),
+        Kind::ChannelListView => None,
+        Kind::MarkServerRead => Some(Kind::Ok),
     }
 }
 
 impl crate::chatkord_v1::Feature {
     /// Every feature of this protocol, which a server that serves it all offers in its greeting.
-    pub const OFFERED: [crate::chatkord_v1::Feature; 6] = [
+    pub const OFFERED: [crate::chatkord_v1::Feature; 7] = [
         crate::chatkord_v1::Feature::Favourites,
         crate::chatkord_v1::Feature::FlexibleNamesSwitch,
         crate::chatkord_v1::Feature::UncategorisedChannels,
         crate::chatkord_v1::Feature::VoiceChannelWebhooks,
         crate::chatkord_v1::Feature::ModeratorDeafen,
         crate::chatkord_v1::Feature::LinkChannels,
+        crate::chatkord_v1::Feature::ChannelListView,
     ];
 }
 
@@ -1156,9 +1165,45 @@ impl Ask for crate::chatkord_v1::VoiceDeafenMember {
     type Reply = crate::chatkord_v1::Ok;
 }
 
+impl From<crate::chatkord_v1::SetChannelListView> for Body {
+    fn from(op: crate::chatkord_v1::SetChannelListView) -> Self {
+        Body::SetChannelListView(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetChannelListView {
+    type Reply = crate::chatkord_v1::ChannelListView;
+}
+
+impl From<crate::chatkord_v1::GetChannelListView> for Body {
+    fn from(op: crate::chatkord_v1::GetChannelListView) -> Self {
+        Body::GetChannelListView(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::GetChannelListView {
+    type Reply = crate::chatkord_v1::ChannelListView;
+}
+
+impl From<crate::chatkord_v1::MarkServerRead> for Body {
+    fn from(op: crate::chatkord_v1::MarkServerRead) -> Self {
+        Body::MarkServerRead(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::MarkServerRead {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
 impl Reply for crate::chatkord_v1::Changes {
     fn of(body: Body) -> Option<Self> {
         if let Body::Changes(op) = body { Some(op) } else { None }
+    }
+}
+
+impl Reply for crate::chatkord_v1::ChannelListView {
+    fn of(body: Body) -> Option<Self> {
+        if let Body::ChannelListView(op) = body { Some(op) } else { None }
     }
 }
 

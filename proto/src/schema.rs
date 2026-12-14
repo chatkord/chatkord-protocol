@@ -312,6 +312,10 @@ mod tests {
         assert_eq!(most("FavouritePlace", "entries"), Some(places.0));
         assert_eq!(most("FavouriteCategory", "entries"), Some(places.0));
         assert_eq!(most("FavouritePlace", "categories"), Some(places.1));
+        let categories = crate::rules::MAX_CATEGORIES as usize;
+        assert_eq!(most("ChannelListView", "folded"), Some(categories));
+        assert_eq!(most("SetChannelListView", "fold"), Some(categories));
+        assert_eq!(most("SetChannelListView", "unfold"), Some(categories));
     }
 
     #[test]
