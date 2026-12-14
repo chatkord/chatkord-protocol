@@ -128,6 +128,7 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::SetFavourites => Sender::Client,
         Kind::GetFavourites => Sender::Client,
         Kind::Favourites => Sender::Server,
+        Kind::VoiceDeafenMember => Sender::Client,
     }
 }
 
@@ -257,16 +258,18 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::SetFavourites => Some(Kind::Favourites),
         Kind::GetFavourites => Some(Kind::Favourites),
         Kind::Favourites => None,
+        Kind::VoiceDeafenMember => Some(Kind::Ok),
     }
 }
 
 impl crate::chatkord_v1::Feature {
     /// Every feature of this protocol, which a server that serves it all offers in its greeting.
-    pub const OFFERED: [crate::chatkord_v1::Feature; 4] = [
+    pub const OFFERED: [crate::chatkord_v1::Feature; 5] = [
         crate::chatkord_v1::Feature::Favourites,
         crate::chatkord_v1::Feature::FlexibleNamesSwitch,
         crate::chatkord_v1::Feature::UncategorisedChannels,
         crate::chatkord_v1::Feature::VoiceChannelWebhooks,
+        crate::chatkord_v1::Feature::ModeratorDeafen,
     ];
 }
 
@@ -1140,6 +1143,16 @@ impl From<crate::chatkord_v1::GetFavourites> for Body {
 
 impl Ask for crate::chatkord_v1::GetFavourites {
     type Reply = crate::chatkord_v1::Favourites;
+}
+
+impl From<crate::chatkord_v1::VoiceDeafenMember> for Body {
+    fn from(op: crate::chatkord_v1::VoiceDeafenMember) -> Self {
+        Body::VoiceDeafenMember(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::VoiceDeafenMember {
+    type Reply = crate::chatkord_v1::Ok;
 }
 
 impl Reply for crate::chatkord_v1::Changes {

@@ -138,6 +138,9 @@ message MemberState {
   bool admin_muted = 5;
   // As `MemberSummary.listener`: a member who gains or loses `SPEAK` while in the room is told to it this way.
   bool listener = 6;
+  // An administrator holds the member deafened: they hear nothing whatever `deafened` says, which stays the member's
+  // own.
+  bool admin_deafened = 7;
 }
 
 // This connection's voice place ended, for `reason`.

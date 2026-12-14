@@ -73,6 +73,19 @@ message VoiceMuteMember {
   bool muted = 2;
 }
 
+// An administrator deafens a member for everyone (`deafened`), or lifts that (`!deafened`): they hear nothing wherever
+// they join until it is lifted, whatever their own deafen, and lifting leaves their own as they set it. Held, named,
+// checked and refused as `VoiceMuteMember` is, under the same word, and it never touches the mute.
+// Sent only to a server offering `Feature.MODERATOR_DEAFEN`. Answered with `Ok`.
+message VoiceDeafenMember {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // As `VoiceMuteMember.user_id`.
+  string user_id = 1;
+  // True deafens; false lifts the deafen, for a member in voice or not.
+  bool deafened = 2;
+}
+
 // An administrator takes a member out of the voice room they are in; the member is told with
 // `CloseReason.TAKEN_OUT` and may join again. Answered with `Ok`.
 message VoiceTakeOut {

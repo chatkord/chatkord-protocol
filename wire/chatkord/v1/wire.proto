@@ -174,6 +174,7 @@ message WireMessage {
     SetFavourites set_favourites = 145;
     GetFavourites get_favourites = 146;
     Favourites favourites = 147;
+    VoiceDeafenMember voice_deafen_member = 148;
   }
 }
 

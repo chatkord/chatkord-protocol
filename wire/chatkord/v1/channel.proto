@@ -194,6 +194,9 @@ message MemberSummary {
   bool camera = 9;
   // The member is in the room without `SPEAK` there: they hear and watch, and no microphone of theirs can be sent.
   bool listener = 10;
+  // An administrator deafened this member for everyone: they hear nothing, whatever `deafened` says, which stays the
+  // member's own. Told only by a server offering `Feature.MODERATOR_DEAFEN`; false when absent.
+  bool admin_deafened = 11;
 }
 
 // Moves a channel: into a category (or into none, to the top of the list), just before a channel there, or last.
