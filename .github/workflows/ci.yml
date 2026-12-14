@@ -35,7 +35,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # A `cargo:` tool is compiled, running its dependencies' build scripts: the rest is installed after the guard.
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           install_args: aqua:gitleaks/gitleaks
           cache: false
@@ -78,7 +78,7 @@ jobs:
           fetch-depth: 0
           submodules: true
           persist-credentials: false
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       # The dependencies' build and the registry, the workspace's own crates pruned, keyed on the locks and toolchain; a
       # pull request's cache is its own, read by its later pushes alone.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
