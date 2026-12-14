@@ -208,7 +208,7 @@ message MemberChanged {
   optional string picture = 4;
 }
 
-// A channel's name, topic or voice member limit changed: all as they are now; told to each session that may see it.
+// A channel's name, topic, voice member limit or link address changed: all as they are now; told to each session that may see it.
 message ChannelChanged {
   // The channel, by its id.
   string channel_id = 1;
@@ -220,6 +220,8 @@ message ChannelChanged {
   optional uint32 limit = 4;
   // The list's version with it (`ChannelsSummary.version`).
   uint64 version = 5;
+  // As `ChannelSummary.url`, now.
+  optional string url = 6;
 }
 
 // The server's name, colour, picture, banner, switches or caps changed: all as they are now, absent for none; told to

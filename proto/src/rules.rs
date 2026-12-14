@@ -8,6 +8,7 @@ use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
 
 mod channel_name;
+mod channel_url;
 mod emoji;
 mod hosting;
 mod link;
@@ -16,6 +17,7 @@ mod preview;
 mod search;
 
 pub use channel_name::folded_channel_name;
+pub use channel_url::{ChannelUrl, ChannelUrlRefused, MAX_URL_CHARS};
 pub use emoji::{
     EMOJI_SIDE, EMOJI_UPLOAD_BYTES, EmojiName, EmojiNameRefused, MAX_EMOJI, MAX_EMOJI_NAME, MAX_UNICODE_EMOJI_BYTES,
     MAX_UNICODE_EMOJI_CHARS, MIN_EMOJI_NAME, UnicodeEmojiRefused, emoji_name, unicode_emoji,
@@ -389,6 +391,8 @@ pub enum Kind {
     Text,
     /// A voice room members join to talk and share, and its messages and webhooks beside the call.
     Voice,
+    /// An address that opens in the web (1.6, `LINK_CHANNELS`); it holds nothing.
+    Link,
 }
 
 /// What a channel may hold.
@@ -404,14 +408,14 @@ pub enum Holds {
 
 impl Kind {
     /// Every kind, in declaration order.
-    pub const ALL: [Kind; 2] = [Self::Text, Self::Voice];
+    pub const ALL: [Kind; 3] = [Self::Text, Self::Voice, Self::Link];
 
     /// The one rule of what each kind holds, which the server's routes and the client read alike.
     pub const fn holds(self, what: Holds) -> bool {
         match (self, what) {
             (Self::Text, Holds::Messages | Holds::Webhooks)
             | (Self::Voice, Holds::Messages | Holds::VoiceRoom | Holds::Webhooks) => true,
-            (Self::Text, Holds::VoiceRoom) => false,
+            (Self::Text, Holds::VoiceRoom) | (Self::Link, _) => false,
         }
     }
 
@@ -420,6 +424,7 @@ impl Kind {
         match self {
             Self::Text => "text",
             Self::Voice => "voice",
+            Self::Link => "link",
         }
     }
 
@@ -428,6 +433,7 @@ impl Kind {
         match self {
             Self::Text => crate::chatkord_v1::ChannelKind::Text,
             Self::Voice => crate::chatkord_v1::ChannelKind::Voice,
+            Self::Link => crate::chatkord_v1::ChannelKind::WebLink,
         }
     }
 
@@ -436,6 +442,7 @@ impl Kind {
         match crate::chatkord_v1::ChannelKind::try_from(number).ok()? {
             crate::chatkord_v1::ChannelKind::Text => Some(Self::Text),
             crate::chatkord_v1::ChannelKind::Voice => Some(Self::Voice),
+            crate::chatkord_v1::ChannelKind::WebLink => Some(Self::Link),
             crate::chatkord_v1::ChannelKind::Unspecified => None,
         }
     }
@@ -817,6 +824,7 @@ mod tests {
         let held = |kind: Kind| [Holds::Messages, Holds::VoiceRoom, Holds::Webhooks].map(|what| kind.holds(what));
         assert_eq!(held(Kind::Text), [true, false, true]);
         assert_eq!(held(Kind::Voice), [true, true, true]);
+        assert_eq!(held(Kind::Link), [false, false, false]);
         assert!(Kind::ALL.into_iter().all(|kind| Kind::from_word(kind.word()) == Some(kind)));
     }
 

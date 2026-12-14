@@ -35,6 +35,9 @@ enum Feature {
   // 1.5: an administrator may deafen a member for everyone (`VoiceDeafenMember`), and `MemberSummary` and
   // `MemberState` tell it (`admin_deafened`).
   MODERATOR_DEAFEN = 5;
+  // 1.6: a channel may be a link (`ChannelKind.WEB_LINK`): it opens a web address and holds no messages, made and edited
+  // with `url` through `ChannelCreate` and `EditChannel`, and told in `ChannelSummary.url` and `ChannelChanged.url`.
+  LINK_CHANNELS = 6;
 }
 
 // A part of the server an administrator may switch (`EditServer.switches`); every switch is on until one is set off,

@@ -1,9 +1,9 @@
 // Channels. One install is one server: there is no op to create, join or leave
-// a server, because signing in is joining it. A channel is text or voice, and in a category or in none;
+// a server, because signing in is joining it. A channel is text, voice or a link, and in a category or in none;
 // a member holding `MANAGE_CHANNEL` makes, edits (`EditChannel`: name, a text channel's topic, a voice channel's member
-// limit), moves and deletes channels and categories, and each session that may see a channel is told each change of it
-// by itself (`ChannelAdded`, `ChannelChanged`, `ChannelMoved`, `ChannelRemoved`), and every session each change of a
-// category, each with the list's version after it.
+// limit, a link channel's address), moves and deletes channels and categories, and each session that may see a channel
+// is told each change of it by itself (`ChannelAdded`, `ChannelChanged`, `ChannelMoved`, `ChannelRemoved`), and every
+// session each change of a category, each with the list's version after it.
 //
 // A channel the account may not see (no `CHANNEL_READ` there, `ChannelOverwrites`) is not listed, never told of, and
 // `NOT_FOUND` to every op that names it, as a channel nobody holds is.
@@ -36,6 +36,9 @@ message EditChannel {
   TextChange topic = 4;
   // A voice channel's member limit. Cleared, none.
   LimitChange limit = 5;
+  // A link channel's address, bounded as `ChannelCreate.url` is; on any other kind `INVALID_REQUEST`. It cannot be
+  // cleared: a link channel always has one.
+  optional string url = 6;
 }
 
 // A voice channel's member limit an edit may set, clear or leave, as `TextChange` does.
@@ -49,7 +52,8 @@ message LimitChange {
 message ChannelCreate {
   option (sent_by) = CLIENT;
   option (reply) = "ChannelsSummary";
-  // `TEXT` or `VOICE`, fixed for the channel's life; any other value is `INVALID_REQUEST`.
+  // `TEXT` or `VOICE`, or `WEB_LINK` to a server offering `Feature.LINK_CHANNELS`, fixed for the channel's life; any other
+  // value is `INVALID_REQUEST`.
   ChannelKind kind = 1;
   // Bounded as `EditChannel.name` is.
   string name = 2;
@@ -63,6 +67,10 @@ message ChannelCreate {
   // A role allowed the word `access` takes from the default role, checked as `EditChannelAccess` checks a role;
   // only with `access`, and never the default role itself, else `INVALID_REQUEST`.
   optional string role_id = 5;
+  // A link channel's address, which it opens: required for `WEB_LINK` and refused for any other kind (`INVALID_REQUEST`).
+  // Trimmed, 1 to `proto::rules::MAX_URL_CHARS` characters, `http` or `https` with a host and no credentials
+  // (`proto::rules::ChannelUrl`), or `INVALID_REQUEST`. A link channel is never `READ_ONLY` (it holds nothing to write).
+  optional string url = 6;
 }
 
 // Who sees or writes in a channel made with it (`ChannelCreate.access`).
@@ -98,6 +106,9 @@ enum ChannelKind {
   TEXT = 1;
   // A voice room `VoiceJoin` enters, and messages beside the call.
   VOICE = 2;
+  // 1.6: an address that opens in the web, `Feature.LINK_CHANNELS`. It holds no messages, no unread, no voice room and
+  // no webhook, so every chat, voice and webhook op that names it is `NOT_FOUND`, as for a channel nobody holds.
+  WEB_LINK = 3;
 }
 
 // A channel as the list shows it.
@@ -124,6 +135,9 @@ message ChannelSummary {
   optional string topic = 9;
   // A voice channel's limit as the last `EditChannel` set it; absent for none. Told again by `ChannelChanged`.
   optional uint32 member_limit = 10;
+  // A link channel's address as the last `ChannelCreate` or `EditChannel` set it; absent for every other kind. Told
+  // again by `ChannelChanged`.
+  optional string url = 11;
 }
 
 // A category: a named group of channels, one level deep.
