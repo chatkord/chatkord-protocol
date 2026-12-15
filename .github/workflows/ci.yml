@@ -37,6 +37,7 @@ jobs:
       # A `cargo:` tool is compiled, running its dependencies' build scripts: the rest is installed after the guard.
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
+          version: "2026.12.9"
           install_args: aqua:gitleaks/gitleaks
           cache: false
       # A fork's pull request is given no secret, so its guard says it did not read the terms.
@@ -79,6 +80,8 @@ jobs:
           submodules: true
           persist-credentials: false
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          version: "2026.12.9"
       # The dependencies' build and the registry, the workspace's own crates pruned, keyed on the locks and toolchain; a
       # pull request's cache is its own, read by its later pushes alone.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
