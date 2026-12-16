@@ -1,8 +1,8 @@
-// How much a server and each of its channels alert one account: a level, what counts as no mention, and a mute. The
-// server keeps them for the account and tells them to its sockets alone; every device reads one rule from them
-// (`proto::notify::decide`). Each op acts only on the asking account. A device also tells the server when it has been
-// idle, and the server tells each device whether it is the one to alert (`DeviceInUse`), while the account has more
-// than one signed in.
+// How much a server and each of its channels alert one account: a level, what counts as no mention, and a mute (a
+// category's too). The server keeps them for the account and tells them to its sockets alone; every device reads one
+// rule from them (`proto::notify::decide`). Each op acts only on the asking account. A device also tells the server
+// when it has been idle, and the server tells each device whether it is the one to alert (`DeviceInUse`), while the
+// account has more than one signed in.
 syntax = "proto3";
 
 package chatkord.v1;
@@ -47,6 +47,14 @@ message ServerNotify {
   Mute mute = 4;
 }
 
+// The account's mute of one category.
+message CategoryNotify {
+  // The category, by its id; one no one holds is `NOT_FOUND`.
+  string category_id = 1;
+  // The category is muted, and every channel in it with it (`proto::notify::tell`); absent, it is not.
+  Mute mute = 2;
+}
+
 // The account's settings for one channel.
 message ChannelNotify {
   // The channel, by its id; one the account does not see is `NOT_FOUND`.
@@ -74,6 +82,18 @@ message SetChannelNotify {
   ChannelNotify settings = 1;
 }
 
+// Sets the account's mute of one category, whole, answered `Ok`; a category not muted is kept as no setting. Each channel
+// in a muted category is muted for the account as the channel's own mute is, besides its own setting, which is neither
+// changed nor overridden. Its sockets are told the settings (`NotifyChanged`). No grant word gates it: it acts only on
+// the asker's own settings, and a category is listed to everyone. Offered as `CATEGORY_NOTIFY` in
+// `ServerHello.features`.
+message SetCategoryNotify {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // Absent is `INVALID_REQUEST`.
+  CategoryNotify settings = 1;
+}
+
 // Asks for the account's settings, answered `NotifySettings`.
 message GetNotify {
   option (sent_by) = CLIENT;
@@ -87,6 +107,9 @@ message NotifySettings {
   ServerNotify server = 1;
   // Each channel the account sees that has a setting, at most one a channel; a channel left out follows the server.
   repeated ChannelNotify channels = 2;
+  // Each category the account has muted, at most one a category, as they are kept (a time passed is no mute); a server
+  // without `CATEGORY_NOTIFY` tells none.
+  repeated CategoryNotify categories = 3;
 }
 
 // The account's settings changed, told whole to its sockets alone.

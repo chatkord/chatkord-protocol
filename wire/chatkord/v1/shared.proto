@@ -46,6 +46,8 @@ enum Feature {
   SEARCH_AMONG = 8;
   // 1.9: the account may mark every channel of one category read in one op (`MarkCategoryRead`).
   CATEGORY_READ = 9;
+  // 1.10: the account may mute a category (`SetCategoryNotify`), told in `NotifySettings.categories`.
+  CATEGORY_NOTIFY = 10;
 }
 
 // A part of the server an administrator may switch (`EditServer.switches`); every switch is on until one is set off,

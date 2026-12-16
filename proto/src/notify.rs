@@ -4,7 +4,7 @@
 //! is the device's, whether this device shows it now. Each server keeps a member's levels, mutes and suppressions for
 //! its own account (`notify.proto`) and its status (`status`); neither is asked here, both are handed in.
 
-use crate::chatkord_v1::{ChannelNotify, NotifyLevel, ServerNotify, mute};
+use crate::chatkord_v1::{CategoryNotify, ChannelNotify, NotifyLevel, ServerNotify, mute};
 use crate::rules::{SpanKind, Spans};
 use std::time::Duration;
 
@@ -201,6 +201,30 @@ impl ChannelSettings {
     }
 }
 
+/// The reader's mute of one category, kept with their server settings; every channel in it is muted with it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CategorySettings {
+    /// The category is muted; none, it is not.
+    pub mute: Option<Mute>,
+}
+
+impl CategorySettings {
+    /// The settings the wire states for its category, which the caller reads from `category_id`.
+    pub fn of_wire(settings: &CategoryNotify) -> Result<CategorySettings, NotifyRefused> {
+        Ok(Self { mute: Mute::of_wire(settings.mute.as_ref())? })
+    }
+
+    /// The wire's form of them, for `category_id`.
+    pub fn wire(self, category_id: String) -> CategoryNotify {
+        CategoryNotify { category_id, mute: self.mute.map(Mute::wire) }
+    }
+
+    /// Whether these are no setting at all: the category is not muted, so none is kept.
+    pub const fn follows(self) -> bool {
+        self.mute.is_none()
+    }
+}
+
 /// What a message says of its reader.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Mentions {
@@ -264,7 +288,7 @@ pub enum Mark {
     Quiet,
     /// Unread and counted: in the channel's count and the badge's number.
     Counted,
-    /// In a muted channel or server: no part of the badge; a mention counts on the channel alone.
+    /// In a muted channel, category or server: no part of the badge; a mention counts on the channel alone.
     Muted {
         /// It mentions the reader (as `Mentions` counts them), so the channel's own count shows it.
         mentioned: bool,
@@ -282,11 +306,19 @@ pub struct Here {
     pub quiet: bool,
 }
 
-/// The server's half: how `mentions` marks the channel and the badge for a reader whose settings are `server` and
-/// `channel`, at `now` in seconds since the epoch. It knows the account and no device, so a server counting mentions
-/// and a window counting the messages it is told read the same answer. A message read as it comes is for the caller
-/// to leave out, since where the reader is looking is a device's fact.
-pub fn tell(server: ServerSettings, channel: ChannelSettings, mentions: Mentions, now: i64) -> Mark {
+/// The server's half: how `mentions` marks the channel and the badge for a reader whose settings are `server`,
+/// `category` (those of the channel's category, the default for a channel in none) and `channel`, at `now` in seconds
+/// since the epoch; a mute of any of the three silences, a channel's own never undoing its category's. It knows the
+/// account and no device, so a server counting mentions and a window counting the messages it is told read the same
+/// answer. A message read as it comes is for the caller to leave out, since where the reader is looking is a device's
+/// fact.
+pub fn tell(
+    server: ServerSettings,
+    category: CategorySettings,
+    channel: ChannelSettings,
+    mentions: Mentions,
+    now: i64,
+) -> Mark {
     if mentions.from_reader {
         return Mark::None;
     }
@@ -294,7 +326,7 @@ pub fn tell(server: ServerSettings, channel: ChannelSettings, mentions: Mentions
         || (mentions.everyone && !server.suppress_everyone)
         || (mentions.role && !server.suppress_roles);
     let muted = |mute: Option<Mute>| mute.is_some_and(|mute| mute.holds_at(now));
-    if muted(server.mute) || muted(channel.mute) {
+    if muted(server.mute) || muted(category.mute) || muted(channel.mute) {
         return Mark::Muted { mentioned };
     }
     let notable = match channel.level.unwrap_or(server.level) {
@@ -349,7 +381,7 @@ mod tests {
 
     /// Both halves in turn, as a window asks them.
     fn decide(server: ServerSettings, channel: ChannelSettings, mentions: Mentions, here: Here) -> (Mark, bool) {
-        let mark = tell(server, channel, mentions, here.now);
+        let mark = tell(server, CategorySettings::default(), channel, mentions, here.now);
         (mark, alerts(mark, Loudness::Alerting, here))
     }
 
@@ -373,6 +405,20 @@ mod tests {
         assert_eq!(decide(server, nothing, me(), here()), silent(Mark::Quiet), "Nothing: not even a mention");
         let loud = ServerSettings { level: Level::All, ..server };
         assert_eq!(decide(loud, channel, plain(), here()), alerting(Mark::Counted), "a server at All");
+    }
+
+    #[test]
+    fn a_muted_category_mutes_each_channel_in_it_until_its_time_whatever_the_channel_sets() {
+        let (server, channel) = (ServerSettings::default(), ChannelSettings::default());
+        let category = CategorySettings { mute: Some(Mute::Until(NOW + 60)) };
+        let told = |category, channel, now| tell(server, category, channel, me(), now);
+        assert_eq!(told(category, channel, NOW), Mark::Muted { mentioned: true }, "a channel follows its category");
+        let all = ChannelSettings { level: Some(Level::All), ..channel };
+        assert_eq!(told(category, all, NOW), Mark::Muted { mentioned: true }, "its own level does not undo it");
+        assert_eq!(told(category, channel, NOW + 60), Mark::Counted, "the mute ends at its time");
+        assert_eq!(told(CategorySettings::default(), channel, NOW), Mark::Counted, "a channel in no muted category");
+        let forever = CategorySettings { mute: Some(Mute::Forever) };
+        assert_eq!(told(forever, channel, NOW + 1_000_000), Mark::Muted { mentioned: true });
     }
 
     #[test]
@@ -444,11 +490,18 @@ mod tests {
     #[test]
     fn the_server_half_knows_no_device_and_the_device_half_alerts_only_a_counted_mark() {
         let (server, channel) = (ServerSettings::default(), ChannelSettings::default());
-        assert_eq!(tell(server, channel, me(), NOW), Mark::Counted);
-        assert_eq!(tell(server, channel, Mentions { from_reader: true, ..me() }, NOW), Mark::None);
+        assert_eq!(tell(server, CategorySettings::default(), channel, me(), NOW), Mark::Counted);
+        assert_eq!(
+            tell(server, CategorySettings::default(), channel, Mentions { from_reader: true, ..me() }, NOW),
+            Mark::None
+        );
         let mute = ChannelSettings { mute: Some(Mute::Until(NOW + 1)), ..channel };
-        assert_eq!(tell(server, mute, me(), NOW), Mark::Muted { mentioned: true });
-        assert_eq!(tell(server, mute, me(), NOW + 1), Mark::Counted, "the mute ends at its time");
+        assert_eq!(tell(server, CategorySettings::default(), mute, me(), NOW), Mark::Muted { mentioned: true });
+        assert_eq!(
+            tell(server, CategorySettings::default(), mute, me(), NOW + 1),
+            Mark::Counted,
+            "the mute ends at its time"
+        );
         for mark in [Mark::None, Mark::Quiet, Mark::Muted { mentioned: true }] {
             assert!(!alerts(mark, Loudness::Alerting, here()), "{mark:?} never alerts, whatever the device");
         }
@@ -458,7 +511,7 @@ mod tests {
     #[test]
     fn a_silent_mention_is_counted_as_any_other_yet_alerts_no_device() {
         let (server, channel) = (ServerSettings::default(), ChannelSettings::default());
-        let told = tell(server, channel, me(), NOW);
+        let told = tell(server, CategorySettings::default(), channel, me(), NOW);
         assert_eq!(told, Mark::Counted);
         assert!(!alerts(told, Loudness::of_wire(true), here()));
         assert!(alerts(told, Loudness::of_wire(false), here()));
@@ -512,6 +565,11 @@ mod tests {
         let empty_mute =
             ChannelNotify { mute: Some(crate::chatkord_v1::Mute { span: None }), ..ChannelNotify::default() };
         assert_eq!(ChannelSettings::of_wire(&empty_mute), Err(NotifyRefused));
+        let category = CategorySettings { mute: Some(Mute::Until(NOW)) };
+        assert_eq!(CategorySettings::of_wire(&category.wire("c".into())), Ok(category));
+        let empty = CategoryNotify { mute: Some(crate::chatkord_v1::Mute { span: None }), ..CategoryNotify::default() };
+        assert_eq!(CategorySettings::of_wire(&empty), Err(NotifyRefused));
+        assert!(CategorySettings::default().follows() && !category.follows());
         assert!(ChannelSettings::default().follows() && !channel.follows());
     }
 }

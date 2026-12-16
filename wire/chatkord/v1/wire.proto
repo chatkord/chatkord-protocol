@@ -181,6 +181,7 @@ message WireMessage {
     ChannelListView channel_list_view = 151;
     MarkServerRead mark_server_read = 152;
     MarkCategoryRead mark_category_read = 153;
+    SetCategoryNotify set_category_notify = 154;
   }
 }
 

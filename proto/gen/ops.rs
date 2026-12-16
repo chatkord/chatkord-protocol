@@ -134,6 +134,7 @@ pub const fn sent_by(kind: Kind) -> Sender {
         Kind::ChannelListView => Sender::Server,
         Kind::MarkServerRead => Sender::Client,
         Kind::MarkCategoryRead => Sender::Client,
+        Kind::SetCategoryNotify => Sender::Client,
     }
 }
 
@@ -269,12 +270,13 @@ pub const fn reply_of(kind: Kind) -> Option<Kind> {
         Kind::ChannelListView => None,
         Kind::MarkServerRead => Some(Kind::Ok),
         Kind::MarkCategoryRead => Some(Kind::Ok),
+        Kind::SetCategoryNotify => Some(Kind::Ok),
     }
 }
 
 impl crate::chatkord_v1::Feature {
     /// Every feature of this protocol, which a server that serves it all offers in its greeting.
-    pub const OFFERED: [crate::chatkord_v1::Feature; 9] = [
+    pub const OFFERED: [crate::chatkord_v1::Feature; 10] = [
         crate::chatkord_v1::Feature::Favourites,
         crate::chatkord_v1::Feature::FlexibleNamesSwitch,
         crate::chatkord_v1::Feature::UncategorisedChannels,
@@ -284,6 +286,7 @@ impl crate::chatkord_v1::Feature {
         crate::chatkord_v1::Feature::ChannelListView,
         crate::chatkord_v1::Feature::SearchAmong,
         crate::chatkord_v1::Feature::CategoryRead,
+        crate::chatkord_v1::Feature::CategoryNotify,
     ];
 }
 
@@ -1206,6 +1209,16 @@ impl From<crate::chatkord_v1::MarkCategoryRead> for Body {
 }
 
 impl Ask for crate::chatkord_v1::MarkCategoryRead {
+    type Reply = crate::chatkord_v1::Ok;
+}
+
+impl From<crate::chatkord_v1::SetCategoryNotify> for Body {
+    fn from(op: crate::chatkord_v1::SetCategoryNotify) -> Self {
+        Body::SetCategoryNotify(op)
+    }
+}
+
+impl Ask for crate::chatkord_v1::SetCategoryNotify {
     type Reply = crate::chatkord_v1::Ok;
 }
 
