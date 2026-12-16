@@ -16,6 +16,10 @@ message ChannelListView {
   repeated string folded = 1 [(most) = 50];
   // Muted channels are left out of the list unless selected, joined or with something unread; off until set on.
   bool hide_muted = 2;
+  // The view's revision as the server keeps it: 0 while no change of it was kept, then raised by one each kept
+  // change. A device offered `CHANNEL_LIST_VIEW_REVISION` applies no view whose revision is not newer than the one
+  // it holds, so an older view told after a newer, the account's own answer among them, undoes nothing.
+  uint64 revision = 3;
 }
 
 // Changes the account's view, answered with it as kept (`ChannelListView`); its sockets are told it

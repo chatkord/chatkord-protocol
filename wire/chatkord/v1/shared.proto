@@ -48,6 +48,9 @@ enum Feature {
   CATEGORY_READ = 9;
   // 1.10: the account may mute a category (`SetCategoryNotify`), told in `NotifySettings.categories`.
   CATEGORY_NOTIFY = 10;
+  // 1.11: the channel list view carries its revision (`ChannelListView.revision`), and a device applies no view
+  // whose revision is not newer than the one it holds.
+  CHANNEL_LIST_VIEW_REVISION = 11;
 }
 
 // A part of the server an administrator may switch (`EditServer.switches`); every switch is on until one is set off,
