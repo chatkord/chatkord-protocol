@@ -44,6 +44,8 @@ enum Feature {
   CHANNEL_LIST_VIEW = 7;
   // 1.8: a search may be asked among channels alone or conversations alone (`Search.among`).
   SEARCH_AMONG = 8;
+  // 1.9: the account may mark every channel of one category read in one op (`MarkCategoryRead`).
+  CATEGORY_READ = 9;
 }
 
 // A part of the server an administrator may switch (`EditServer.switches`); every switch is on until one is set off,

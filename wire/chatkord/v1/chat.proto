@@ -372,6 +372,21 @@ message MarkServerRead {
   option (reply) = "Ok";
 }
 
+// Marks every channel of one category the account may read, and every thread it follows in one of them, read through
+// the timeline's own latest revision as the server holds it at that moment, answered `Ok`: `MarkServerRead` for one
+// category. A channel the account may not read is left as it is, never refused; one already read, and a category none of
+// whose channels the account may read, change nothing. A category no one holds is `NOT_FOUND`, and an id of any other
+// spelling `INVALID_REQUEST`. The account's sockets are told each standing that changed (`ChannelStanding`,
+// `TimelineStanding`). Offered as `CATEGORY_READ` in `ServerHello.features`, not `CHANNEL_LIST_VIEW`, which a server
+// of protocol 1.8 offers without this op. No grant word gates it: it acts on the asker's own marks and reaches only
+// what the asker may read.
+message MarkCategoryRead {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // A category; an unknown one is `NOT_FOUND`.
+  string category_id = 1;
+}
+
 // The answer to `CatchUp`: the messages changed since, or `reload`.
 message Changes {
   option (sent_by) = SERVER;

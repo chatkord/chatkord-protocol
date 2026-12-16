@@ -180,6 +180,7 @@ message WireMessage {
     GetChannelListView get_channel_list_view = 150;
     ChannelListView channel_list_view = 151;
     MarkServerRead mark_server_read = 152;
+    MarkCategoryRead mark_category_read = 153;
   }
 }
 
