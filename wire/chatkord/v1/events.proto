@@ -14,6 +14,7 @@ import "chatkord/v1/favourites.proto";
 import "chatkord/v1/listview.proto";
 import "chatkord/v1/notify.proto";
 import "chatkord/v1/people.proto";
+import "chatkord/v1/server.proto";
 import "chatkord/v1/shared.proto";
 import "chatkord/v1/voice.proto";
 
@@ -75,6 +76,7 @@ message Event {
     ChannelChanged channel_changed = 50;
     FavouritesChanged favourites_changed = 51;
     ChannelListViewChanged channel_list_view_changed = 52;
+    NoticeChanged notice_changed = 53;
   }
 }
 
@@ -327,4 +329,11 @@ message ChannelAccessChanged {
   bool private = 2;
   // The list's version with it (`ChannelsSummary.version`).
   uint64 version = 3;
+}
+
+// The operator's notice changed: told to every session at once, the moment the server takes a new one. Absent
+// `notice`, there is none: what shows it goes. A notice past its end is told as none.
+message NoticeChanged {
+  // The notice as it is now; absent when there is none.
+  optional Notice notice = 1;
 }

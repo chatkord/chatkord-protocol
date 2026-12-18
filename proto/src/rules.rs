@@ -1,7 +1,7 @@
 //! The shapes both ends check: a username, a name others read, a chosen password's length and commonness, a token's
 //! spelling, an invite's terms, a picked colour, the grant words a role holds and a channel overwrites, the roles'
-//! order, a voice channel's member limit, the most a member's streams send, a status's longest end and pace, and a
-//! message's spans, files, reactions, pins and the server's emoji. The server refuses and gates by them; the client
+//! order, a voice channel's member limit, the most a member's streams send, a status's longest end and pace, an operator's
+//! notice, and a message's spans, files, reactions, pins and the server's emoji. The server refuses and gates by them; the client
 //! reads them, so one owner keeps the two together.
 
 use std::sync::LazyLock;
@@ -13,6 +13,7 @@ mod emoji;
 mod hosting;
 mod link;
 mod message;
+mod notice;
 mod preview;
 mod search;
 
@@ -32,6 +33,7 @@ pub use message::{
     PINS_PAGE, REACTORS_PAGE, Reacted, ReactionRefused, Sent, SpanError, SpanKind, Spanned, Spans, TYPING_EVERY,
     TYPING_LAPSE, alts_shape, files_shape, reaction_shape, spans_shape, spans_stored,
 };
+pub use notice::{MAX_NOTICE_CHARS, MAX_NOTICE_LINK_BYTES, NoticeRefused, NoticeText, notice_shows};
 pub use preview::{MAX_PREVIEW_DESCRIPTION_CHARS, MAX_PREVIEW_TITLE_CHARS, PreviewRefused, Previewed, preview_shape};
 pub use search::{
     Among, Holding, MAX_SEARCH_AUTHORS, MAX_SEARCH_CHARS, Period, QueryRefused, SearchAsk, SearchQuery, SearchRefused,

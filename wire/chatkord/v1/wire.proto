@@ -182,6 +182,7 @@ message WireMessage {
     MarkServerRead mark_server_read = 152;
     MarkCategoryRead mark_category_read = 153;
     SetCategoryNotify set_category_notify = 154;
+    SetNotice set_notice = 155;
   }
 }
 
@@ -232,4 +233,7 @@ message ServerHello {
   uint32 banner_width = 11;
   // The kept banner's height in pixels; zero when there is none.
   uint32 banner_height = 12;
+  // The operator's notice as it stands now; absent when there is none and when the one kept is past its end. Only a
+  // server offering `OPERATOR_NOTICE` sends it.
+  optional Notice notice = 13;
 }

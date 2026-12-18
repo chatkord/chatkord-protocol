@@ -51,6 +51,9 @@ enum Feature {
   // 1.11: the channel list view carries its revision (`ChannelListView.revision`), and a device applies no view
   // whose revision is not newer than the one it holds.
   CHANNEL_LIST_VIEW_REVISION = 11;
+  // 1.12: the operator's notice: `SetNotice` sets it under `MANAGE_SERVER`, it is greeted in `ServerHello.notice`,
+  // and every session is told `NoticeChanged` when it changes.
+  OPERATOR_NOTICE = 12;
 }
 
 // A part of the server an administrator may switch (`EditServer.switches`); every switch is on until one is set off,

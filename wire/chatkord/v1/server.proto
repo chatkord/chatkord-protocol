@@ -102,3 +102,39 @@ message ServerHosting {
   // Each switch set off, once, in the order of the enum; none when all are on.
   repeated Switch switched_off = 2;
 }
+
+// What the operator's notice says: a short message everyone on this server sees, such as planned maintenance, and a
+// link they may open. Every part is bounded by `proto::rules`; one past its bound is refused, never cut. Times are
+// Unix seconds, read by each client's own clock.
+message NoticeText {
+  // What it says: trimmed, 1 to 1,000 characters, its new lines kept and no other control or text-direction
+  // character. Never empty.
+  string message = 1;
+  // A link everyone may open, `https://` only, at most 2,048 bytes; absent for none.
+  optional string link = 2;
+  // When clients start showing it; absent for once it is set.
+  optional int64 starts_at = 3;
+  // When clients stop showing it, after its start and not past the moment it is set at; absent for not until it is
+  // removed.
+  optional int64 ends_at = 4;
+}
+
+// The server's notice as it is now: its text and the id that names this notice. A device keeps which ids it has
+// dismissed, so the id is new whenever the notice changes and the same when a save changed nothing.
+message Notice {
+  // Names this notice: new whenever it changes, the same when a save changed nothing. Opaque.
+  string notice_id = 1;
+  // What it says.
+  NoticeText text = 2;
+}
+
+// Sets or removes the operator's notice, under `MANAGE_SERVER`: answered `Ok`; absent `notice` removes it. A part
+// past its bound is `INVALID_REQUEST` and changes nothing. The notice as it is now is told to every session at once
+// (`NoticeChanged`), and every session greeted from now on is greeted with it; a notice past its end is no longer
+// sent.
+message SetNotice {
+  option (sent_by) = CLIENT;
+  option (reply) = "Ok";
+  // The whole notice to show; absent removes it.
+  optional NoticeText notice = 1;
+}
